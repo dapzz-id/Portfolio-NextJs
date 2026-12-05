@@ -1,0 +1,48 @@
+import Navbar from "./components/Navbar";
+import Hero from "./components/Hero";
+import Stack from "./components/Stack";
+import Project from "./components/Project";
+import Packages from "./components/Packages";
+import Education from "./components/Education";
+import Certification from "./components/Certification";
+import Contact from "./components/Contact";
+import Footer from "./components/Footer";
+import { getPublicPortfolioData } from "@/src/db/queries";
+
+export default async function Home() {
+  const data = await getPublicPortfolioData();
+
+  return (
+    <main className="relative min-h-screen overflow-x-hidden selection:bg-blue-600 selection:text-white">
+      <Navbar />
+
+      <div className="fixed inset-0 z-0 pointer-events-none">
+        <div className="absolute -top-40 -left-40 w-[55vw] h-[55vw] md:w-[38vw] md:h-[38vw] rounded-full bg-blue-500/15 dark:bg-blue-600/15 blur-3xl" />
+        <div className="absolute -bottom-40 -right-40 w-[55vw] h-[55vw] md:w-[38vw] md:h-[38vw] rounded-full bg-indigo-500/15 dark:bg-purple-600/15 blur-3xl" />
+      </div>
+
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-12 pt-28 md:pt-36 pb-16 space-y-24 md:space-y-32">
+        <Hero
+          profile={data.profile}
+          projectCount={data.projects.length}
+          certCount={data.certifications.length}
+          packageCount={data.packages.length}
+        />
+        <Stack stacks={data.stacks} />
+        <Project items={data.projects} />
+        <Packages
+          packages={data.packages}
+          whatsappNumber={data.profile?.whatsappNumber ?? ""}
+        />
+        <Certification items={data.certifications} />
+        <Education items={data.educations} />
+        <Contact profile={data.profile} packages={data.packages} />
+      </div>
+
+      <Footer
+        fullName={data.profile?.fullName}
+        headline={data.profile?.headline}
+      />
+    </main>
+  );
+}

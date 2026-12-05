@@ -1,0 +1,29 @@
+[Unit]
+Description=Portfolioku Next.js 16 Standalone Production Server
+After=network.target postgresql.service redis-server.service
+Wants=postgresql.service redis-server.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/portfolioku/.next/standalone
+EnvironmentFile=/etc/portfolioku/portfolioku.env
+Environment=NODE_ENV=production
+Environment=HOSTNAME=127.0.0.1
+Environment=PORT=3000
+Environment=NODE_OPTIONS=--max-old-space-size=512
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=5
+MemoryMax=650M
+
+# Systemd Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/www/portfolioku/.next
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-obsidian: #0B0C10;
+  --color-platinum: #E5E4E2;
+  --color-gold: #D4AF37;
+  --color-gold-light: #F1D592;
+}
+
+html {
+  scroll-behavior: smooth;
+}

@@ -1,0 +1,211 @@
+import { z } from "zod";
+
+const safeUrlSchema = z
+  .string()
+  .trim()
+  .max(512)
+  .refine(
+    (val) =>
+      val === "" ||
+      val.startsWith("/") ||
+      val.startsWith("https://") ||
+      val.startsWith("mailto:"),
+    { message: "URL wajib menggunakan skema https://, mailto:, atau path relatif internal." },
+  );
+
+export const adminLoginSchema = z
+  .object({
+    email: z.email("Format email tidak valid.").trim().toLowerCase().max(255),
+    password: z.string().min(8, "Password minimal 8 karakter.").max(128),
+    turnstileToken: z.string().trim().min(8, "Verifikasi keamanan Turnstile wajib diselesaikan.").max(2048),
+  })
+  .strict();
+
+export const mfaVerifySchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .min(6, "Masukkan kode 6 digit TOTP atau Recovery Code.")
+      .max(24)
+      .regex(/^[A-Za-z0-9-]+$/, "Format kode tidak valid."),
+    useRecoveryCode: z.boolean().default(false),
+  })
+  .strict();
+
+export const mfaActivateSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "Kode TOTP wajib 6 digit angka."),
+  })
+  .strict();
+
+export const publicInquirySchema = z
+  .object({
+    senderName: z.string().trim().min(2, "Nama minimal 2 karakter.").max(120),
+    senderEmail: z.email("Format email tidak valid.").trim().toLowerCase().max(255),
+    companyOrOrg: z.string().trim().max(160).optional().default(""),
+    inquiryType: z.enum(["HIRING_HR", "PROJECT_PACKAGE", "CONSULTATION"]),
+    packageId: z.uuid().optional().nullable(),
+    message: z.string().trim().min(10, "Pesan minimal 10 karakter.").max(2500),
+    turnstileToken: z.string().trim().min(8, "Verifikasi Turnstile wajib diselesaikan.").max(2048),
+  })
+  .strict();
+
+export const servicePackageInputSchema = z
+  .object({
+    slug: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(3)
+      .max(120)
+      .regex(/^[a-z0-9-]+$/, "Slug hanya boleh huruf kecil, angka, dan tanda hubung (-)."),
+    name: z.string().trim().min(3).max(140),
+    tagline: z.string().trim().min(5).max(220),
+    category: z.string().trim().min(2).max(80),
+    priceLabel: z.string().trim().min(2).max(100),
+    estimatedDuration: z.string().trim().min(2).max(80),
+    description: z.string().trim().min(10).max(2000),
+    features: z.array(z.string().trim().min(2).max(200)).min(1).max(20),
+    techHighlights: z.array(z.string().trim().min(1).max(60)).min(1).max(15),
+    whatsappTemplate: z.string().trim().min(10).max(1000),
+    badgeText: z.string().trim().max(60).optional().nullable(),
+    isHighlighted: z.boolean().default(false),
+    isPublished: z.boolean().default(true),
+    sortOrder: z.number().int().min(0).max(9999).default(0),
+  })
+  .strict();
+
+export const projectInputSchema = z
+  .object({
+    title: z.string().trim().min(3).max(160),
+    category: z.string().trim().min(2).max(100),
+    status: z.enum(["PRODUCTION", "IN_PROGRESS", "CASE_STUDY"]).default("PRODUCTION"),
+    summary: z.string().trim().min(10).max(2500),
+    impactMetric: z.string().trim().max(160).optional().nullable(),
+    techStack: z.array(z.string().trim().min(1).max(60)).min(1).max(20),
+    gradient: z.string().trim().min(3).max(100).default("from-blue-500 to-cyan-400"),
+    thumbnailUrl: safeUrlSchema.optional().nullable(),
+    githubUrl: safeUrlSchema.optional().nullable(),
+    liveDemoUrl: safeUrlSchema.optional().nullable(),
+    isFeatured: z.boolean().default(true),
+    isPublished: z.boolean().default(true),
+    sortOrder: z.number().int().min(0).max(9999).default(0),
+  })
+  .strict();
+
+export const certificationInputSchema = z
+  .object({
+    title: z.string().trim().min(3).max(200),
+    issuer: z.string().trim().min(2).max(140),
+    issuedYear: z.string().trim().min(4).max(20),
+    description: z.string().trim().min(10).max(1500),
+    imageUrl: z
+      .string()
+      .trim()
+      .min(2)
+      .max(1024)
+      .refine((v) => v.startsWith("/") || v.startsWith("https://"), {
+        message: "URL sertifikat wajib https:// atau path internal.",
+      }),
+    credentialUrl: safeUrlSchema.optional().nullable(),
+    accent: z
+      .enum(["emerald", "blue", "teal", "orange", "indigo", "rose"])
+      .default("blue"),
+    sortOrder: z.number().int().min(0).max(9999).default(0),
+  })
+  .strict();
+
+export const educationInputSchema = z
+  .object({
+    institution: z.string().trim().min(3).max(180),
+    highlight: z.string().trim().min(3).max(160),
+    period: z.string().trim().min(2).max(60),
+    description: z.string().trim().min(10).max(1500),
+    sortOrder: z.number().int().min(0).max(9999).default(0),
+  })
+  .strict();
+
+export const techStackInputSchema = z
+  .object({
+    title: z.string().trim().min(2).max(120),
+    description: z.string().trim().min(5).max(800),
+    gradient: z.string().trim().min(3).max(100).default("from-blue-500 to-cyan-400"),
+    items: z
+      .array(
+        z
+          .object({
+            name: z.string().trim().min(1).max(60),
+            tone: z.enum([
+              "blue",
+              "indigo",
+              "purple",
+              "sky",
+              "emerald",
+              "teal",
+              "amber",
+              "rose",
+              "slate",
+            ]),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(20),
+    sortOrder: z.number().int().min(0).max(9999).default(0),
+  })
+  .strict();
+
+export const siteProfileUpdateSchema = z
+  .object({
+    fullName: z.string().trim().min(2).max(120),
+    headline: z.string().trim().min(5).max(180),
+    subheadline: z.string().trim().min(5).max(280),
+    bio: z.string().trim().min(20).max(3000),
+    location: z.string().trim().min(2).max(120),
+    availabilityText: z.string().trim().min(3).max(140),
+    isAvailable: z.boolean(),
+    yearsExperience: z.number().int().min(0).max(50),
+    avatarUrl: safeUrlSchema,
+    cvUrl: safeUrlSchema.optional().nullable(),
+    whatsappNumber: z
+      .string()
+      .trim()
+      .max(24)
+      .regex(/^[0-9]*$/, "Nomor WhatsApp hanya boleh berisi angka kode negara (misal 62812...)."),
+    whatsappGreeting: z.string().trim().min(5).max(280),
+    emailPublic: z.email("Email publik tidak valid.").trim().max(255),
+    socialLinks: z
+      .array(
+        z
+          .object({
+            platform: z.string().trim().min(1).max(40),
+            label: z.string().trim().min(1).max(60),
+            url: safeUrlSchema,
+          })
+          .strict(),
+      )
+      .max(12),
+    managedDomains: z
+      .array(
+        z
+          .object({
+            name: z.string().trim().min(2).max(120),
+            url: z
+              .string()
+              .trim()
+              .max(255)
+              .refine((v) => v.startsWith("https://"), {
+                message: "Domain wajib menggunakan https://",
+              }),
+          })
+          .strict(),
+      )
+      .max(20),
+  })
+  .strict();
+
+export const uuidParamSchema = z.uuid("ID tidak valid.");
