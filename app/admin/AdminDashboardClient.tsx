@@ -21,6 +21,10 @@ import {
   X,
 } from "lucide-react";
 import { showConfirmDelete, showErrorAlert, showSuccessAlert } from "@/app/lib/swal";
+import ImageCropperModal, {
+  CROP_PRESETS,
+  type CropPreset,
+} from "@/app/components/ui/ImageCropperModal";
 import type { AuthenticatedAdminContext } from "@/src/lib/security/auth";
 import type {
   siteProfiles,
@@ -107,6 +111,14 @@ export default function AdminDashboardClient({
   const [projTech, setProjTech] = useState("Go, Next.js, PostgreSQL");
   const [projGithub, setProjGithub] = useState("");
   const [projDemo, setProjDemo] = useState("");
+  const [projThumbnailUrl, setProjThumbnailUrl] = useState("");
+
+  // Image Cropper modal state
+  const [cropState, setCropState] = useState<{
+    file: File;
+    preset: CropPreset;
+    onComplete: (url: string) => void;
+  } | null>(null);
 
   // Certification Add form
   const [certTitle, setCertTitle] = useState("");
@@ -164,6 +176,7 @@ export default function AdminDashboardClient({
     setProjTech("Go, Next.js, PostgreSQL");
     setProjGithub("");
     setProjDemo("");
+    setProjThumbnailUrl("");
   };
 
   const startEditProject = (p: typeof projects.$inferSelect) => {
@@ -178,6 +191,7 @@ export default function AdminDashboardClient({
     setProjTech(p.techStack.join(", "));
     setProjGithub(p.githubUrl ?? "");
     setProjDemo(p.liveDemoUrl ?? "");
+    setProjThumbnailUrl(p.thumbnailUrl ?? "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -186,6 +200,22 @@ export default function AdminDashboardClient({
     await showSuccessAlert("Berhasil Keluar", "Sesi Anda telah diakhiri dengan aman.");
     router.push("/admin/login");
     router.refresh();
+  };
+
+  const openImageCropper = async (
+    file: File,
+    preset: CropPreset,
+    onComplete: (url: string) => void,
+  ) => {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      await showErrorAlert("Format Tidak Didukung", "Gunakan gambar berformat JPG, PNG, atau WebP.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      await showErrorAlert("Ukuran Terlalu Besar", "Ukuran gambar maksimal 10 MB sebelum dipotong.");
+      return;
+    }
+    setCropState({ file, preset, onComplete });
   };
 
   const handleUploadFile = async (
@@ -367,6 +397,7 @@ export default function AdminDashboardClient({
           impactMetric: projImpact || null,
           techStack,
           gradient: "from-blue-500 to-cyan-400",
+          thumbnailUrl: projThumbnailUrl || null,
           githubUrl: projGithub || null,
           liveDemoUrl: projDemo || null,
           isFeatured: true,
@@ -867,6 +898,32 @@ export default function AdminDashboardClient({
                   onChange={(e) => setProjDemo(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 />
+                <div className="space-y-2">
+                  <input
+                    placeholder="Link Gambar Proyek (opsional, atau potong & unggah di bawah)"
+                    value={projThumbnailUrl}
+                    onChange={(e) => setProjThumbnailUrl(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  />
+                  <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700">
+                    <Upload className="w-3.5 h-3.5" />
+                    Potong &amp; Unggah Gambar Proyek (16:9)
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = "";
+                        if (f) {
+                          void openImageCropper(f, CROP_PRESETS.projectThumbnail, (url) =>
+                            setProjThumbnailUrl(url),
+                          );
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
                 <button
                   type="submit"
                   disabled={busy}
@@ -964,14 +1021,19 @@ export default function AdminDashboardClient({
                   />
                   <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700">
                     <Upload className="w-3.5 h-3.5" />
-                    Unggah Gambar Sertifikat
+                    Potong &amp; Unggah Gambar Sertifikat (16:10)
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       className="hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
-                        if (f) handleUploadFile(f, "images", (url) => setCertImageUrl(url));
+                        e.target.value = "";
+                        if (f) {
+                          void openImageCropper(f, CROP_PRESETS.certification, (url) =>
+                            setCertImageUrl(url),
+                          );
+                        }
                       }}
                     />
                   </label>
@@ -1158,7 +1220,9 @@ export default function AdminDashboardClient({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold mb-1">Foto Profil</label>
+                <label className="block text-xs font-semibold mb-1">
+                  Foto Profil (Potong 1:1 untuk Kartu Lanyard)
+                </label>
                 <div className="flex gap-2">
                   <input
                     required
@@ -1166,7 +1230,10 @@ export default function AdminDashboardClient({
                     onChange={(e) => setAvatarUrl(e.target.value)}
                     className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                   />
-                  <label className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer flex items-center">
+                  <label
+                    className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+                    title="Pilih & potong foto profil (1:1)"
+                  >
                     <Upload className="w-4 h-4" />
                     <input
                       type="file"
@@ -1174,7 +1241,12 @@ export default function AdminDashboardClient({
                       className="hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
-                        if (f) handleUploadFile(f, "images", (url) => setAvatarUrl(url));
+                        e.target.value = "";
+                        if (f) {
+                          void openImageCropper(f, CROP_PRESETS.profileLanyard, (url) =>
+                            setAvatarUrl(url),
+                          );
+                        }
                       }}
                     />
                   </label>
@@ -1347,6 +1419,18 @@ export default function AdminDashboardClient({
           </div>
         )}
       </div>
+      {cropState && (
+        <ImageCropperModal
+          file={cropState.file}
+          preset={cropState.preset}
+          onCancel={() => setCropState(null)}
+          onConfirm={(croppedFile) => {
+            const callback = cropState.onComplete;
+            setCropState(null);
+            void handleUploadFile(croppedFile, "images", callback);
+          }}
+        />
+      )}
     </div>
   );
 }

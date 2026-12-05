@@ -1,0 +1,329 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { X, ZoomIn, ZoomOut, RotateCcw, Crop, Move, Loader2 } from "lucide-react";
+
+export interface CropPreset {
+  title: string;
+  subtitle: string;
+  aspectRatio: number; // width / height
+  outputWidth: number;
+  outputHeight: number;
+}
+
+export const CROP_PRESETS = {
+  profileLanyard: {
+    title: "Potong Foto Profil (Kartu Lanyard)",
+    subtitle: "Geser dan perbesar agar posisi wajah pas di tengah bingkai 1:1.",
+    aspectRatio: 1,
+    outputWidth: 800,
+    outputHeight: 800,
+  },
+  certification: {
+    title: "Potong Gambar Sertifikat",
+    subtitle: "Sesuaikan dokumen sertifikat ke bingkai lanskap 16:10.",
+    aspectRatio: 16 / 10,
+    outputWidth: 1600,
+    outputHeight: 1000,
+  },
+  projectThumbnail: {
+    title: "Potong Gambar Proyek",
+    subtitle: "Sesuaikan tampilan proyek ke bingkai layar lebar 16:9.",
+    aspectRatio: 16 / 9,
+    outputWidth: 1600,
+    outputHeight: 900,
+  },
+} satisfies Record<string, CropPreset>;
+
+interface ImageCropperModalProps {
+  file: File;
+  preset: CropPreset;
+  onCancel: () => void;
+  onConfirm: (croppedFile: File) => void;
+}
+
+export default function ImageCropperModal({
+  file,
+  preset,
+  onCancel,
+  onConfirm,
+}: ImageCropperModalProps) {
+  const imageUrl = useMemo(() => URL.createObjectURL(file), [file]);
+  const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [processing, setProcessing] = useState(false);
+
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number; origX: number; origY: number } | null>(null);
+
+  // Frame size in CSS pixels matching target aspect ratio
+  const frameWidth = preset.aspectRatio === 1 ? 300 : 384;
+  const frameHeight = Math.round(frameWidth / preset.aspectRatio);
+
+  useEffect(() => {
+    return () => {
+      URL.revokeObjectURL(imageUrl);
+    };
+  }, [imageUrl]);
+
+  const baseScale = naturalSize
+    ? Math.max(frameWidth / naturalSize.w, frameHeight / naturalSize.h)
+    : 1;
+
+  const dispW = naturalSize ? naturalSize.w * baseScale * zoom : frameWidth;
+  const dispH = naturalSize ? naturalSize.h * baseScale * zoom : frameHeight;
+
+  const clampOffset = useCallback(
+    (nextX: number, nextY: number, currentZoom: number) => {
+      if (!naturalSize) return { x: 0, y: 0 };
+      const curW = naturalSize.w * baseScale * currentZoom;
+      const curH = naturalSize.h * baseScale * currentZoom;
+      const maxX = Math.max(0, (curW - frameWidth) / 2);
+      const maxY = Math.max(0, (curH - frameHeight) / 2);
+      return {
+        x: Math.min(maxX, Math.max(-maxX, nextX)),
+        y: Math.min(maxY, Math.max(-maxY, nextY)),
+      };
+    },
+    [baseScale, frameHeight, frameWidth, naturalSize],
+  );
+
+  const handleZoomChange = (newZoom: number) => {
+    const clampedZoom = Math.min(3, Math.max(1, Number(newZoom.toFixed(2))));
+    setZoom(clampedZoom);
+    setOffset((prev) => clampOffset(prev.x, prev.y, clampedZoom));
+  };
+
+  const handleReset = () => {
+    setZoom(1);
+    setOffset({ x: 0, y: 0 });
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsDragging(true);
+    dragStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      origX: offset.x,
+      origY: offset.y,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging || !dragStartRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    setOffset(clampOffset(dragStartRef.current.origX + dx, dragStartRef.current.origY + dy, zoom));
+  };
+
+  const handlePointerUp = () => {
+    setIsDragging(false);
+    dragStartRef.current = null;
+  };
+
+  const handleApplyCrop = async () => {
+    const img = imgRef.current;
+    if (!img || !naturalSize) return;
+
+    setProcessing(true);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = preset.outputWidth;
+      canvas.height = preset.outputHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        onCancel();
+        return;
+      }
+
+      const ratio = preset.outputWidth / frameWidth;
+      const drawX = ((frameWidth - dispW) / 2 + offset.x) * ratio;
+      const drawY = ((frameHeight - dispH) / 2 + offset.y) * ratio;
+      const drawW = dispW * ratio;
+      const drawH = dispH * ratio;
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), "image/webp", 0.92),
+      );
+
+      if (!blob) {
+        onCancel();
+        return;
+      }
+
+      const baseName = file.name.replace(/\.[^.]+$/, "") || "cropped-image";
+      const croppedFile = new File([blob], `${baseName}.webp`, { type: "image/webp" });
+      onConfirm(croppedFile);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md"
+      onClick={onCancel}
+    >
+      <div
+        className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-5"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Crop className="w-5 h-5 text-blue-600" />
+              {preset.title}
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{preset.subtitle}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+            aria-label="Tutup"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Interactive Crop Viewport */}
+        <div className="flex flex-col items-center">
+          <div
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            style={{
+              width: frameWidth,
+              height: frameHeight,
+              maxWidth: "100%",
+              touchAction: "none",
+            }}
+            className={`relative overflow-hidden rounded-2xl bg-slate-950 border-2 border-blue-500 shadow-inner select-none ${
+              isDragging ? "cursor-grabbing" : "cursor-grab"
+            }`}
+          >
+            {imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                ref={imgRef}
+                src={imageUrl}
+                alt="Pratinjau potong gambar"
+                draggable={false}
+                onLoad={(e) => {
+                  const target = e.currentTarget;
+                  setNaturalSize({ w: target.naturalWidth, h: target.naturalHeight });
+                  setZoom(1);
+                  setOffset({ x: 0, y: 0 });
+                }}
+                style={{
+                  width: dispW,
+                  height: dispH,
+                  maxWidth: "none",
+                  position: "absolute",
+                  left: (frameWidth - dispW) / 2 + offset.x,
+                  top: (frameHeight - dispH) / 2 + offset.y,
+                }}
+                className="pointer-events-none select-none"
+              />
+            )}
+
+            {/* Rule-of-thirds visual grid */}
+            <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
+              {Array.from({ length: 9 }).map((_, idx) => (
+                <div key={idx} className="border border-white/20" />
+              ))}
+            </div>
+          </div>
+
+          <p className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <Move className="w-3.5 h-3.5" />
+            <span>
+              Geser gambar untuk mengatur posisi • Hasil akhir {preset.outputWidth} ×{" "}
+              {preset.outputHeight} px
+            </span>
+          </p>
+        </div>
+
+        {/* Zoom Controls */}
+        <div className="flex items-center gap-3 px-2">
+          <button
+            type="button"
+            onClick={() => handleZoomChange(zoom - 0.15)}
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+            aria-label="Perkecil"
+          >
+            <ZoomOut className="w-4 h-4" />
+          </button>
+
+          <input
+            type="range"
+            min={1}
+            max={3}
+            step={0.02}
+            value={zoom}
+            onChange={(e) => handleZoomChange(Number(e.target.value))}
+            className="flex-1 accent-blue-600 cursor-pointer"
+          />
+
+          <button
+            type="button"
+            onClick={() => handleZoomChange(zoom + 0.15)}
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+            aria-label="Perbesar"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleReset}
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+            aria-label="Reset posisi"
+            title="Reset posisi"
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={processing}
+            className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onClick={handleApplyCrop}
+            disabled={processing || !naturalSize}
+            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-blue-600/20 flex items-center gap-2 cursor-pointer"
+          >
+            {processing ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Memotong...
+              </>
+            ) : (
+              <>
+                <Crop className="w-4 h-4" />
+                Potong &amp; Unggah
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

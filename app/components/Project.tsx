@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { FaGithub } from "react-icons/fa";
 import { ExternalLink, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
 import InteractiveCard from "./ui/InteractiveCard";
@@ -74,6 +75,18 @@ export default function Project({ items }: ProjectProps) {
               <InteractiveCard key={p.id} delay={idx * 0.06} gradient={p.gradient}>
                 <div className="flex flex-col h-full justify-between">
                   <div>
+                    {p.thumbnailUrl && (
+                      <div className="relative w-full aspect-16/9 rounded-2xl overflow-hidden mb-5 border border-slate-200/80 dark:border-slate-800 bg-slate-100 dark:bg-slate-950">
+                        <Image
+                          src={p.thumbnailUrl}
+                          alt={p.title}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 50vw"
+                          className="object-cover"
+                        />
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                       <span
                         className={`text-xs font-bold uppercase tracking-wider bg-linear-to-r ${p.gradient} text-transparent bg-clip-text`}
