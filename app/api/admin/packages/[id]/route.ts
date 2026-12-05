@@ -88,6 +88,9 @@ export async function PUT(
 
     revalidateTag(PORTFOLIO_CACHE_TAG, "max");
     revalidatePath("/");
+    revalidatePath("/layanan");
+    revalidatePath(`/layanan/${existing.slug}`);
+    revalidatePath("/sitemap.xml");
 
     await logSecurityEvent({
       event: "ADMIN_MUTATION",
@@ -155,6 +158,9 @@ export async function DELETE(
 
     revalidateTag(PORTFOLIO_CACHE_TAG, "max");
     revalidatePath("/");
+    revalidatePath("/layanan");
+    revalidatePath(`/layanan/${existing.slug}`);
+    revalidatePath("/sitemap.xml");
 
     await logSecurityEvent({
       event: "ADMIN_MUTATION",

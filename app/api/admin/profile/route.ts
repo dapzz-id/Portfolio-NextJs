@@ -125,6 +125,7 @@ export async function PUT(req: NextRequest) {
 
     revalidateTag(PORTFOLIO_CACHE_TAG, "max");
     revalidatePath("/");
+    revalidatePath("/layanan");
 
     await logSecurityEvent({
       event: "ADMIN_MUTATION",

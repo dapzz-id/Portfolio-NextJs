@@ -22,6 +22,22 @@ export default function Footer({ fullName, headline }: FooterProps) {
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+          <Link href="/" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+            Beranda
+          </Link>
+          <Link
+            href="/layanan"
+            className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+          >
+            Layanan &amp; Paket
+          </Link>
+          <Link
+            href="/#projects"
+            className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+          >
+            Proyek
+          </Link>
+          <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
           <span>&copy; {year} Hak Cipta Dilindungi.</span>
           <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
           <Link
@@ -29,7 +45,7 @@ export default function Footer({ fullName, headline }: FooterProps) {
             className="inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
           >
             <Lock className="w-3 h-3" />
-            <span>Admin Portal</span>
+            <span>Admin</span>
           </Link>
         </div>
       </div>

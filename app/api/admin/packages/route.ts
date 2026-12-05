@@ -90,6 +90,8 @@ export async function POST(req: NextRequest) {
 
     revalidateTag(PORTFOLIO_CACHE_TAG, "max");
     revalidatePath("/");
+    revalidatePath("/layanan");
+    revalidatePath("/sitemap.xml");
 
     await logSecurityEvent({
       event: "ADMIN_MUTATION",

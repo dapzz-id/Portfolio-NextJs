@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { FaWhatsapp } from "react-icons/fa";
 import { Check, Clock, Sparkles, SlidersHorizontal, X, ArrowUpRight } from "lucide-react";
 import type { servicePackages } from "@/src/db/schema";
@@ -222,8 +223,19 @@ export default function Packages({ packages, whatsappNumber }: PackagesProps) {
                     }`}
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" />
-                    <span>Detail &amp; Tambah Catatan Kebutuhan</span>
+                    <span>Tambah Catatan Kebutuhan</span>
                   </button>
+
+                  <Link
+                    href={`/layanan/${pkg.slug}`}
+                    className={`block w-full text-center py-1.5 text-xs font-semibold hover:underline ${
+                      pkg.isHighlighted
+                        ? "text-blue-300"
+                        : "text-blue-600 dark:text-blue-400"
+                    }`}
+                  >
+                    Baca Rincian Lengkap Paket &rarr;
+                  </Link>
                 </div>
               </div>
             ))}

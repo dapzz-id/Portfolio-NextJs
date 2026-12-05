@@ -84,7 +84,7 @@ export default function Hero({ profile, projectCount, certCount, packageCount }:
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-sm sm:text-base transition-all"
               >
                 <Download className="w-4 h-4" />
-                <span>Unduh CV (HR)</span>
+                <span>Unduh CV</span>
               </a>
             )}
           </div>

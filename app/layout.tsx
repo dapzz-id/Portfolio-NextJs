@@ -2,16 +2,74 @@ import type { Metadata } from "next";
 import { Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./components/themes/Provider";
+import { getCanonicalSiteUrl } from "@/src/lib/seo";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   display: "swap",
 });
 
+const siteUrl = getCanonicalSiteUrl();
+
 export const metadata: Metadata = {
-  title: "Kadavi Raditya Alvino | Full-Stack Software Engineer & System Architect",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Kadavi Raditya Alvino | Full-Stack Software Engineer & Jasa Pembuatan Web App / ERP",
+    template: "%s | Kadavi Raditya Alvino",
+  },
   description:
-    "Portofolio resmi Kadavi Raditya Alvino — Full-Stack Software Engineer spesialis pengembangan Sistem Informasi, ERP Multi-Role, Next.js, Go, dan PostgreSQL 16 berstandar keamanan OWASP Top 10.",
+    "Portofolio resmi dan layanan pengembangan aplikasi bisnis Kadavi Raditya Alvino — jasa pembuatan Web App Custom, Sistem Informasi, ERP Multi-Role, aplikasi mobile, dan konsultasi teknologi untuk perusahaan & instansi di Indonesia.",
+  keywords: [
+    "Kadavi Raditya Alvino",
+    "Full-Stack Software Engineer Indonesia",
+    "Jasa Pembuatan Web App Custom",
+    "Jasa Pembuatan Sistem Informasi",
+    "Jasa Pembuatan ERP",
+    "Jasa Pembuatan Aplikasi Bisnis",
+    "Developer Next.js Go Indonesia",
+    "Jasa Pembuatan Website Bekasi",
+  ],
+  authors: [{ name: "Kadavi Raditya Alvino", url: siteUrl }],
+  creator: "Kadavi Raditya Alvino",
+  publisher: "Kadavi Raditya Alvino",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    url: siteUrl,
+    siteName: "Kadavi Raditya Alvino",
+    title: "Kadavi Raditya Alvino | Full-Stack Software Engineer & Jasa Web App / ERP",
+    description:
+      "Membangun sistem web custom, sistem informasi multi-peran, dan solusi ERP cepat serta terukur untuk perusahaan dan instansi.",
+    images: [
+      {
+        url: "/me.jpg",
+        width: 800,
+        height: 800,
+        alt: "Kadavi Raditya Alvino — Full-Stack Software Engineer",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Kadavi Raditya Alvino | Full-Stack Software Engineer & Jasa Web App / ERP",
+    description:
+      "Portofolio proyek nyata dan paket layanan pembuatan Web App Custom, Sistem Informasi, & ERP.",
+    images: ["/me.jpg"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   icons: {
     icon: "/me2.jpg",
     apple: "/me2.jpg",

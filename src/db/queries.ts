@@ -1,6 +1,6 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb, isDatabaseConfigured } from "./index";
 import {
   siteProfiles,
@@ -98,4 +98,22 @@ const fetchPortfolioFromPostgres = unstable_cache(
 
 export async function getPublicPortfolioData(): Promise<PublicPortfolioData> {
   return fetchPortfolioFromPostgres();
+}
+
+export async function getPublishedPackageBySlug(slug: string) {
+  if (!isDatabaseConfigured()) {
+    return null;
+  }
+
+  try {
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(servicePackages)
+      .where(and(eq(servicePackages.slug, slug), eq(servicePackages.isPublished, true)))
+      .limit(1);
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
 }
