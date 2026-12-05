@@ -11,7 +11,7 @@ import {
   safeErrorResponse,
   verifyMutationOrigin,
 } from "@/src/lib/security/request-guard";
-import { assertSafeExternalHttpsUrl } from "@/src/lib/security/ssrf";
+import { assertSafePublicHrefUrl } from "@/src/lib/security/ssrf";
 import { siteProfileUpdateSchema } from "@/src/lib/validations";
 
 export async function PUT(req: NextRequest) {
@@ -45,10 +45,10 @@ export async function PUT(req: NextRequest) {
 
   const data = parsed.data;
 
-  // OWASP A10 Anti-SSRF validation on external managed domains
+  // Validate public HTTPS href domains (blocks private IPs, localhost, & non-HTTPS schemes)
   for (const domain of data.managedDomains) {
     try {
-      await assertSafeExternalHttpsUrl(domain.url);
+      assertSafePublicHrefUrl(domain.url);
     } catch {
       await logSecurityEvent({
         event: "SSRF_BLOCKED",

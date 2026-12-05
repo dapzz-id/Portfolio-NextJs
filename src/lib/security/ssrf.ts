@@ -58,7 +58,45 @@ export function isPrivateOrReservedIp(ipRaw: string): boolean {
 }
 
 /**
- * OWASP A10: Validates user-supplied external URLs (HTTPS-only + DNS anti-rebinding/private IP block).
+ * Validates public HTTPS links stored for display (<a href>) without failing when a parked/upcoming domain has no A record yet,
+ * while still blocking non-HTTPS schemes, credentials, localhost, and private/metadata IP literals.
+ */
+export function assertSafePublicHrefUrl(rawUrl: string): URL {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error("Invalid URL format.");
+  }
+
+  if (parsed.protocol !== "https:") {
+    throw new Error("Only https:// URLs are permitted.");
+  }
+
+  if (parsed.username || parsed.password) {
+    throw new Error("URL credentials are forbidden.");
+  }
+
+  const hostname = parsed.hostname.toLowerCase();
+  if (
+    !hostname.includes(".") ||
+    hostname === "localhost" ||
+    hostname.endsWith(".localhost") ||
+    hostname.endsWith(".internal") ||
+    hostname.endsWith(".local")
+  ) {
+    throw new Error("Internal hostnames are forbidden.");
+  }
+
+  if (net.isIP(hostname) && isPrivateOrReservedIp(hostname)) {
+    throw new Error("Private, loopback, or metadata IP addresses are forbidden.");
+  }
+
+  return parsed;
+}
+
+/**
+ * OWASP A10: Validates user-supplied external URLs before server-side fetch() (HTTPS-only + live DNS anti-rebinding/private IP block).
  */
 export async function assertSafeExternalHttpsUrl(rawUrl: string): Promise<URL> {
   let parsed: URL;

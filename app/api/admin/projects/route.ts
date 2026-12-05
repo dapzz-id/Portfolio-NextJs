@@ -11,7 +11,7 @@ import {
   safeErrorResponse,
   verifyMutationOrigin,
 } from "@/src/lib/security/request-guard";
-import { assertSafeExternalHttpsUrl } from "@/src/lib/security/ssrf";
+import { assertSafePublicHrefUrl } from "@/src/lib/security/ssrf";
 import { projectInputSchema } from "@/src/lib/validations";
 
 export async function GET(req: NextRequest) {
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
   for (const candidateUrl of [d.githubUrl, d.liveDemoUrl]) {
     if (candidateUrl && candidateUrl.startsWith("https://")) {
       try {
-        await assertSafeExternalHttpsUrl(candidateUrl);
+        assertSafePublicHrefUrl(candidateUrl);
       } catch {
         return safeErrorResponse("URL eksternal tidak valid atau mengarah ke jaringan internal.", 422, requestId);
       }
