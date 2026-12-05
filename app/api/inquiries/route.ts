@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
       requestId,
       metadata: { route: "/api/inquiries" },
     });
-    return safeErrorResponse("Permintaan ditolak (Origin tidak valid).", 403, requestId);
+    return safeErrorResponse("Permintaan tidak diizinkan. Silakan muat ulang halaman.", 403, requestId);
   }
 
   if (!isDatabaseConfigured()) {
@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
       metadata: { reason: turnstile.reason ?? "failed", action: "public_inquiry" },
     });
     return safeErrorResponse(
-      "Verifikasi keamanan Turnstile gagal atau kedaluwarsa.",
+      "Verifikasi keamanan gagal atau kedaluwarsa. Silakan coba lagi.",
       403,
       requestId,
     );

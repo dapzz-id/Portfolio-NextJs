@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
       requestId,
       metadata: { route: "/api/auth/login" },
     });
-    return safeErrorResponse("Permintaan ditolak (Origin tidak valid).", 403, requestId);
+    return safeErrorResponse("Permintaan tidak diizinkan. Silakan muat ulang halaman.", 403, requestId);
   }
 
   if (!isDatabaseConfigured()) {
@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
       metadata: { reason: turnstile.reason ?? "failed", action: "admin_login" },
     });
     return safeErrorResponse(
-      "Verifikasi anti-bot Turnstile gagal atau kedaluwarsa. Silakan muat ulang widget.",
+      "Verifikasi keamanan gagal atau kedaluwarsa. Silakan muat ulang dan coba lagi.",
       403,
       requestId,
     );

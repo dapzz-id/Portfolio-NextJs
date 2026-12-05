@@ -24,17 +24,11 @@ export default function Hero({ profile, projectCount, certCount, packageCount }:
         id="home"
         className="scroll-mt-32 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 p-10 md:p-16 text-center"
       >
-        <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 mb-4">
-          PostgreSQL 16 Ready • Menunggu Seeding Data
-        </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mb-3">
-          Portofolio Eksekutif Belum Diinisialisasi
+          Konten Sedang Disiapkan
         </h1>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-xl mx-auto">
-          Seluruh konten portofolio ini bersumber 100% dari PostgreSQL 16 tanpa data dummy statis.
-          Jalankan <code className="font-mono px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">pnpm db:migrate</code>{" "}
-          dan <code className="font-mono px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">pnpm db:seed</code>{" "}
-          untuk menampilkan profil utama.
+          Informasi profil sedang diperbarui. Silakan kembali beberapa saat lagi.
         </p>
       </section>
     );

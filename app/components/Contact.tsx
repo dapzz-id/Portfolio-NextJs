@@ -7,12 +7,11 @@ import {
   Mail,
   Server,
   Send,
-  CheckCircle2,
-  AlertCircle,
   Loader2,
   Globe,
 } from "lucide-react";
 import TurnstileWidget from "./security/TurnstileWidget";
+import { showErrorAlert, showSuccessAlert } from "@/app/lib/swal";
 import type { servicePackages, siteProfiles } from "@/src/db/schema";
 
 interface ContactProps {
@@ -49,7 +48,6 @@ export default function Contact({ profile, packages }: ContactProps) {
   const [turnstileToken, setTurnstileToken] = useState("");
   const [resetCounter, setResetCounter] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   const handleTurnstile = useCallback((token: string) => {
     setTurnstileToken(token);
@@ -64,10 +62,9 @@ export default function Contact({ profile, packages }: ContactProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setStatus(null);
 
     if (!turnstileToken) {
-      setStatus({ ok: false, text: "Selesaikan verifikasi Cloudflare Turnstile terlebih dahulu." });
+      await showErrorAlert("Verifikasi Diperlukan", "Mohon selesaikan verifikasi keamanan terlebih dahulu.");
       return;
     }
 
@@ -89,16 +86,16 @@ export default function Contact({ profile, packages }: ContactProps) {
 
       const data = (await res.json()) as { ok: boolean; error?: string; message?: string };
       if (!res.ok || !data.ok) {
-        setStatus({ ok: false, text: data.error ?? "Gagal mengirim pesan." });
+        await showErrorAlert("Gagal Mengirim Pesan", data.error ?? "Silakan periksa kembali isian Anda.");
         setTurnstileToken("");
         setResetCounter((c) => c + 1);
         return;
       }
 
-      setStatus({
-        ok: true,
-        text: data.message ?? "Terima kasih! Pesan Anda telah diterima.",
-      });
+      await showSuccessAlert(
+        "Pesan Terkirim!",
+        data.message ?? "Terima kasih! Pesan Anda telah diterima dan akan segera saya balas.",
+      );
       setSenderName("");
       setSenderEmail("");
       setCompanyOrOrg("");
@@ -107,7 +104,7 @@ export default function Contact({ profile, packages }: ContactProps) {
       setTurnstileToken("");
       setResetCounter((c) => c + 1);
     } catch {
-      setStatus({ ok: false, text: "Gagal terhubung ke server." });
+      await showErrorAlert("Koneksi Bermasalah", "Tidak dapat terhubung ke server. Silakan coba lagi.");
       setResetCounter((c) => c + 1);
     } finally {
       setSubmitting(false);
@@ -202,28 +199,11 @@ export default function Contact({ profile, packages }: ContactProps) {
         {/* Right Column: Turnstile-Protected Executive Inquiry Form */}
         <div className="lg:col-span-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xl">
           <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">
-            Kirim Pesan Resmi (HR / Client)
+            Kirim Pesan Langsung
           </h3>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-6">
-            Dilindungi verifikasi anti-bot Cloudflare Turnstile &amp; enkripsi penuh.
+            Silakan isi formulir di bawah ini untuk kebutuhan rekrutmen, kerja sama, atau konsultasi proyek.
           </p>
-
-          {status && (
-            <div
-              className={`mb-5 flex items-start gap-2.5 rounded-2xl p-4 text-xs sm:text-sm border ${
-                status.ok
-                  ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
-                  : "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300"
-              }`}
-            >
-              {status.ok ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-              ) : (
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              )}
-              <span>{status.text}</span>
-            </div>
-          )}
 
           <form onSubmit={handleSubmit} className="space-y-4 text-sm">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

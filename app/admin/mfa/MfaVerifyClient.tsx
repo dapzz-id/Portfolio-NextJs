@@ -2,18 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, ShieldAlert, Loader2 } from "lucide-react";
+import { KeyRound, Loader2 } from "lucide-react";
+import { showErrorAlert, showSuccessAlert } from "@/app/lib/swal";
 
 export default function MfaVerifyClient({ email }: { email: string }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg(null);
     setLoading(true);
 
     try {
@@ -33,14 +32,15 @@ export default function MfaVerifyClient({ email }: { email: string }) {
       };
 
       if (!res.ok || !data.ok) {
-        setErrorMsg(data.error ?? "Kode 2FA tidak valid.");
+        await showErrorAlert("Verifikasi Gagal", data.error ?? "Kode verifikasi tidak cocok.");
         return;
       }
 
+      await showSuccessAlert("Verifikasi Berhasil", "Selamat datang kembali di Dashboard Admin.");
       router.push(data.redirectTo ?? "/admin");
       router.refresh();
     } catch {
-      setErrorMsg("Gagal menghubungi server 2FA.");
+      await showErrorAlert("Koneksi Bermasalah", "Tidak dapat terhubung ke server. Silakan coba lagi.");
     } finally {
       setLoading(false);
     }
@@ -55,7 +55,7 @@ export default function MfaVerifyClient({ email }: { email: string }) {
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-              Verifikasi 2FA (TOTP)
+              Verifikasi 2 Langkah
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-64">
               {email}
@@ -63,20 +63,13 @@ export default function MfaVerifyClient({ email }: { email: string }) {
           </div>
         </div>
 
-        {errorMsg && (
-          <div className="mb-5 flex items-start gap-2 rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 p-3.5 text-xs text-rose-700 dark:text-rose-300">
-            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
         <form onSubmit={handleVerify} className="space-y-4">
           <div>
             <label
               htmlFor="mfa-code"
               className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5"
             >
-              {useRecoveryCode ? "Single-Use Recovery Code" : "Kode 6-Digit Authenticator"}
+              {useRecoveryCode ? "Kode Pemulihan Cadangan" : "Kode 6-Digit Aplikasi Authenticator"}
             </label>
             <input
               id="mfa-code"
@@ -100,10 +93,10 @@ export default function MfaVerifyClient({ email }: { email: string }) {
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Memverifikasi...
+                Memeriksa Kode...
               </>
             ) : (
-              "Konfirmasi Kode 2FA"
+              "Konfirmasi Kode"
             )}
           </button>
         </form>
@@ -114,13 +107,12 @@ export default function MfaVerifyClient({ email }: { email: string }) {
             onClick={() => {
               setUseRecoveryCode((v) => !v);
               setCode("");
-              setErrorMsg(null);
             }}
             className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
           >
             {useRecoveryCode
-              ? "Gunakan kode 6-digit aplikasi Authenticator"
-              : "Kehilangan akses Authenticator? Gunakan Recovery Code"}
+              ? "Gunakan kode 6-digit dari aplikasi Authenticator"
+              : "Tidak membawa perangkat? Gunakan Kode Cadangan"}
           </button>
         </div>
       </div>

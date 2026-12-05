@@ -14,12 +14,13 @@ import {
   LogOut,
   ExternalLink,
   Plus,
+  Pencil,
   Trash2,
   Upload,
-  CheckCircle2,
-  AlertCircle,
   Loader2,
+  X,
 } from "lucide-react";
+import { showConfirmDelete, showErrorAlert, showSuccessAlert } from "@/app/lib/swal";
 import type { AuthenticatedAdminContext } from "@/src/lib/security/auth";
 import type {
   siteProfiles,
@@ -53,7 +54,6 @@ export default function AdminDashboardClient({
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("packages");
-  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Profile state
@@ -65,7 +65,7 @@ export default function AdminDashboardClient({
   const [bio, setBio] = useState(initialProfile?.bio ?? "");
   const [location, setLocation] = useState(initialProfile?.location ?? "Bekasi, Indonesia");
   const [availabilityText, setAvailabilityText] = useState(
-    initialProfile?.availabilityText ?? "Open for Full-Time & Enterprise Projects",
+    initialProfile?.availabilityText ?? "Tersedia untuk Rekrutmen & Proyek",
   );
   const [isAvailable, setIsAvailable] = useState(initialProfile?.isAvailable ?? true);
   const [yearsExperience, setYearsExperience] = useState(initialProfile?.yearsExperience ?? 3);
@@ -80,7 +80,8 @@ export default function AdminDashboardClient({
     initialProfile?.emailPublic ?? "kadaviradityaa@gmail.com",
   );
 
-  // New Package form
+  // Package Add/Edit form
+  const [editingPkgId, setEditingPkgId] = useState<string | null>(null);
   const [pkgName, setPkgName] = useState("");
   const [pkgSlug, setPkgSlug] = useState("");
   const [pkgCategory, setPkgCategory] = useState("Sistem Informasi & ERP");
@@ -89,12 +90,13 @@ export default function AdminDashboardClient({
   const [pkgDuration, setPkgDuration] = useState("4–8 Minggu");
   const [pkgDesc, setPkgDesc] = useState("");
   const [pkgFeatures, setPkgFeatures] = useState("");
-  const [pkgTech, setPkgTech] = useState("Next.js, PostgreSQL 16, Redis, Nginx");
+  const [pkgTech, setPkgTech] = useState("Next.js, PostgreSQL, Go, Nginx");
   const [pkgWaTemplate, setPkgWaTemplate] = useState("");
   const [pkgBadge, setPkgBadge] = useState("");
   const [pkgHighlight, setPkgHighlight] = useState(false);
 
-  // New Project form
+  // Project Add/Edit form
+  const [editingProjId, setEditingProjId] = useState<string | null>(null);
   const [projTitle, setProjTitle] = useState("");
   const [projCategory, setProjCategory] = useState("Platform ERP");
   const [projStatus, setProjStatus] = useState<"PRODUCTION" | "IN_PROGRESS" | "CASE_STUDY">(
@@ -102,40 +104,96 @@ export default function AdminDashboardClient({
   );
   const [projSummary, setProjSummary] = useState("");
   const [projImpact, setProjImpact] = useState("");
-  const [projTech, setProjTech] = useState("Go, Next.js, PostgreSQL 16, Redis");
+  const [projTech, setProjTech] = useState("Go, Next.js, PostgreSQL");
   const [projGithub, setProjGithub] = useState("");
   const [projDemo, setProjDemo] = useState("");
 
-  // New Certification form
+  // Certification Add form
   const [certTitle, setCertTitle] = useState("");
   const [certIssuer, setCertIssuer] = useState("");
   const [certYear, setCertYear] = useState("2026");
   const [certDesc, setCertDesc] = useState("");
   const [certImageUrl, setCertImageUrl] = useState("");
 
-  // 2FA TOTP Setup state
+  // 2FA Setup state
   const [mfaQr, setMfaQr] = useState<string | null>(null);
   const [mfaManualKey, setMfaManualKey] = useState<string | null>(null);
   const [mfaCodeInput, setMfaCodeInput] = useState("");
   const [issuedRecoveryCodes, setIssuedRecoveryCodes] = useState<string[] | null>(null);
 
-  const notify = (type: "ok" | "err", text: string) => {
-    setFeedback({ type, text });
+  const resetPackageForm = () => {
+    setEditingPkgId(null);
+    setPkgName("");
+    setPkgSlug("");
+    setPkgCategory("Sistem Informasi & ERP");
+    setPkgTagline("");
+    setPkgPrice("");
+    setPkgDuration("4–8 Minggu");
+    setPkgDesc("");
+    setPkgFeatures("");
+    setPkgTech("Next.js, PostgreSQL, Go, Nginx");
+    setPkgWaTemplate("");
+    setPkgBadge("");
+    setPkgHighlight(false);
+  };
+
+  const startEditPackage = (pkg: typeof servicePackages.$inferSelect) => {
+    setEditingPkgId(pkg.id);
+    setPkgName(pkg.name);
+    setPkgSlug(pkg.slug);
+    setPkgCategory(pkg.category);
+    setPkgTagline(pkg.tagline);
+    setPkgPrice(pkg.priceLabel);
+    setPkgDuration(pkg.estimatedDuration);
+    setPkgDesc(pkg.description);
+    setPkgFeatures(pkg.features.join("\n"));
+    setPkgTech(pkg.techHighlights.join(", "));
+    setPkgWaTemplate(pkg.whatsappTemplate);
+    setPkgBadge(pkg.badgeText ?? "");
+    setPkgHighlight(pkg.isHighlighted);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const resetProjectForm = () => {
+    setEditingProjId(null);
+    setProjTitle("");
+    setProjCategory("Platform ERP");
+    setProjStatus("PRODUCTION");
+    setProjSummary("");
+    setProjImpact("");
+    setProjTech("Go, Next.js, PostgreSQL");
+    setProjGithub("");
+    setProjDemo("");
+  };
+
+  const startEditProject = (p: typeof projects.$inferSelect) => {
+    setEditingProjId(p.id);
+    setProjTitle(p.title);
+    setProjCategory(p.category);
+    setProjStatus(
+      p.status === "IN_PROGRESS" || p.status === "CASE_STUDY" ? p.status : "PRODUCTION",
+    );
+    setProjSummary(p.summary);
+    setProjImpact(p.impactMetric ?? "");
+    setProjTech(p.techStack.join(", "));
+    setProjGithub(p.githubUrl ?? "");
+    setProjDemo(p.liveDemoUrl ?? "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
+    await showSuccessAlert("Berhasil Keluar", "Sesi Anda telah diakhiri dengan aman.");
     router.push("/admin/login");
     router.refresh();
   };
 
-  const handleUploadR2 = async (
+  const handleUploadFile = async (
     file: File,
     folder: "images" | "documents",
     onUrl: (url: string) => void,
   ) => {
     setBusy(true);
-    setFeedback(null);
     try {
       const fd = new FormData();
       fd.set("file", file);
@@ -149,17 +207,17 @@ export default function AdminDashboardClient({
         asset?: { publicUrl: string | null; objectKey: string };
       };
       if (!res.ok || !data.ok || !data.asset) {
-        notify("err", data.error ?? "Upload R2 gagal.");
+        await showErrorAlert("Upload Gagal", data.error ?? "File gagal diunggah. Coba lagi.");
         return;
       }
       if (data.asset.publicUrl) {
         onUrl(data.asset.publicUrl);
-        notify("ok", "File berhasil dikompresi & diunggah ke Cloudflare R2.");
+        await showSuccessAlert("Upload Berhasil", "File berhasil diunggah dan siap disimpan.");
       } else {
-        notify("ok", `Tersimpan di R2 (${data.asset.objectKey}). Set R2_PUBLIC_HOSTNAME untuk URL publik.`);
+        await showSuccessAlert("File Tersimpan", "File berhasil diunggah ke penyimpanan cloud.");
       }
     } catch {
-      notify("err", "Gagal mengunggah ke R2.");
+      await showErrorAlert("Koneksi Bermasalah", "Gagal mengunggah file. Silakan coba lagi.");
     } finally {
       setBusy(false);
     }
@@ -168,7 +226,6 @@ export default function AdminDashboardClient({
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setFeedback(null);
     try {
       const res = await fetch("/api/admin/profile", {
         method: "PUT",
@@ -193,22 +250,21 @@ export default function AdminDashboardClient({
       });
       const data = (await res.json()) as { ok: boolean; error?: string };
       if (!res.ok || !data.ok) {
-        notify("err", data.error ?? "Gagal menyimpan profil.");
+        await showErrorAlert("Gagal Menyimpan", data.error ?? "Perubahan profil belum tersimpan.");
         return;
       }
-      notify("ok", "Profil utama & nomor WhatsApp berhasil diperbarui.");
+      await showSuccessAlert("Profil Diperbarui", "Perubahan profil & nomor WhatsApp berhasil disimpan.");
       router.refresh();
     } catch {
-      notify("err", "Kesalahan jaringan saat menyimpan profil.");
+      await showErrorAlert("Koneksi Bermasalah", "Tidak dapat terhubung ke server.");
     } finally {
       setBusy(false);
     }
   };
 
-  const handleCreatePackage = async (e: React.FormEvent) => {
+  const handleSubmitPackage = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setFeedback(null);
     try {
       const featuresArr = pkgFeatures
         .split("\n")
@@ -219,8 +275,12 @@ export default function AdminDashboardClient({
         .map((s) => s.trim())
         .filter(Boolean);
 
-      const res = await fetch("/api/admin/packages", {
-        method: "POST",
+      const isEdit = Boolean(editingPkgId);
+      const endpoint = isEdit ? `/api/admin/packages/${editingPkgId}` : "/api/admin/packages";
+      const method = isEdit ? "PUT" : "POST";
+
+      const res = await fetch(endpoint, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           slug: pkgSlug,
@@ -236,63 +296,68 @@ export default function AdminDashboardClient({
           badgeText: pkgBadge || null,
           isHighlighted: pkgHighlight,
           isPublished: true,
-          sortOrder: initialPackages.length + 1,
+          sortOrder: isEdit ? 1 : initialPackages.length + 1,
         }),
       });
       const data = (await res.json()) as { ok: boolean; error?: string };
       if (!res.ok || !data.ok) {
-        notify("err", data.error ?? "Gagal menambahkan paket.");
+        await showErrorAlert(
+          isEdit ? "Gagal Memperbarui Paket" : "Gagal Menambahkan Paket",
+          data.error ?? "Mohon periksa kembali isian formulir Anda.",
+        );
         return;
       }
-      notify("ok", "Paket layanan baru berhasil ditambahkan.");
-      setPkgName("");
-      setPkgSlug("");
-      setPkgTagline("");
-      setPkgPrice("");
-      setPkgDesc("");
-      setPkgFeatures("");
-      setPkgWaTemplate("");
-      setPkgBadge("");
+      await showSuccessAlert(
+        isEdit ? "Paket Diperbarui" : "Paket Ditambahkan",
+        isEdit
+          ? `Paket "${pkgName}" berhasil diperbarui.`
+          : `Paket "${pkgName}" berhasil ditambahkan ke halaman utama.`,
+      );
+      resetPackageForm();
       router.refresh();
     } catch {
-      notify("err", "Gagal menyimpan paket.");
+      await showErrorAlert("Koneksi Bermasalah", "Gagal menyimpan data paket.");
     } finally {
       setBusy(false);
     }
   };
 
   const handleDeleteItem = async (endpoint: string, label: string) => {
-    if (!window.confirm(`Hapus ${label} ini secara permanen?`)) return;
+    const confirmed = await showConfirmDelete(label);
+    if (!confirmed) return;
+
     setBusy(true);
-    setFeedback(null);
     try {
       const res = await fetch(endpoint, { method: "DELETE" });
       const data = (await res.json()) as { ok: boolean; error?: string };
       if (!res.ok || !data.ok) {
-        notify("err", data.error ?? "Gagal menghapus data.");
+        await showErrorAlert("Gagal Menghapus", data.error ?? "Data tidak dapat dihapus.");
         return;
       }
-      notify("ok", `${label} berhasil dihapus.`);
+      await showSuccessAlert("Berhasil Dihapus", `"${label}" telah dihapus.`);
       router.refresh();
     } catch {
-      notify("err", "Kesalahan jaringan.");
+      await showErrorAlert("Koneksi Bermasalah", "Gagal menghubungi server.");
     } finally {
       setBusy(false);
     }
   };
 
-  const handleCreateProject = async (e: React.FormEvent) => {
+  const handleSubmitProject = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setFeedback(null);
     try {
       const techStack = projTech
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
 
-      const res = await fetch("/api/admin/projects", {
-        method: "POST",
+      const isEdit = Boolean(editingProjId);
+      const endpoint = isEdit ? `/api/admin/projects/${editingProjId}` : "/api/admin/projects";
+      const method = isEdit ? "PUT" : "POST";
+
+      const res = await fetch(endpoint, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: projTitle,
@@ -306,23 +371,27 @@ export default function AdminDashboardClient({
           liveDemoUrl: projDemo || null,
           isFeatured: true,
           isPublished: true,
-          sortOrder: initialProjects.length + 1,
+          sortOrder: isEdit ? 1 : initialProjects.length + 1,
         }),
       });
       const data = (await res.json()) as { ok: boolean; error?: string };
       if (!res.ok || !data.ok) {
-        notify("err", data.error ?? "Gagal menambahkan proyek.");
+        await showErrorAlert(
+          isEdit ? "Gagal Memperbarui Proyek" : "Gagal Menambahkan Proyek",
+          data.error ?? "Mohon periksa kembali isian formulir Anda.",
+        );
         return;
       }
-      notify("ok", "Proyek baru berhasil ditambahkan.");
-      setProjTitle("");
-      setProjSummary("");
-      setProjImpact("");
-      setProjGithub("");
-      setProjDemo("");
+      await showSuccessAlert(
+        isEdit ? "Proyek Diperbarui" : "Proyek Ditambahkan",
+        isEdit
+          ? `Proyek "${projTitle}" berhasil diperbarui.`
+          : `Proyek "${projTitle}" berhasil ditambahkan.`,
+      );
+      resetProjectForm();
       router.refresh();
     } catch {
-      notify("err", "Gagal menyimpan proyek.");
+      await showErrorAlert("Koneksi Bermasalah", "Gagal menyimpan data proyek.");
     } finally {
       setBusy(false);
     }
@@ -331,7 +400,6 @@ export default function AdminDashboardClient({
   const handleCreateCertification = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setFeedback(null);
     try {
       const res = await fetch("/api/admin/certifications", {
         method: "POST",
@@ -348,34 +416,41 @@ export default function AdminDashboardClient({
       });
       const data = (await res.json()) as { ok: boolean; error?: string };
       if (!res.ok || !data.ok) {
-        notify("err", data.error ?? "Gagal menyimpan sertifikasi.");
+        await showErrorAlert("Gagal Menyimpan Sertifikasi", data.error ?? "Periksa kembali isian Anda.");
         return;
       }
-      notify("ok", "Sertifikasi baru berhasil disimpan.");
+      await showSuccessAlert("Sertifikasi Ditambahkan", `"${certTitle}" berhasil disimpan.`);
       setCertTitle("");
       setCertIssuer("");
       setCertDesc("");
       setCertImageUrl("");
       router.refresh();
     } catch {
-      notify("err", "Kesalahan jaringan.");
+      await showErrorAlert("Koneksi Bermasalah", "Gagal menyimpan sertifikasi.");
     } finally {
       setBusy(false);
     }
   };
 
   const handleToggleInquiryRead = async (id: string, isRead: boolean) => {
-    await fetch("/api/admin/inquiries", {
+    const res = await fetch("/api/admin/inquiries", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, isRead }),
     });
-    router.refresh();
+    if (res.ok) {
+      await showSuccessAlert(
+        "Status Diperbarui",
+        isRead ? "Pesan ditandai sudah dibaca." : "Pesan ditandai belum dibaca.",
+      );
+      router.refresh();
+    } else {
+      await showErrorAlert("Gagal Memperbarui", "Tidak dapat mengubah status pesan.");
+    }
   };
 
   const handleStartMfaSetup = async () => {
     setBusy(true);
-    setFeedback(null);
     try {
       const res = await fetch("/api/admin/mfa/setup", { method: "POST" });
       const data = (await res.json()) as {
@@ -385,13 +460,13 @@ export default function AdminDashboardClient({
         manualKey?: string;
       };
       if (!res.ok || !data.ok || !data.qrDataUrl) {
-        notify("err", data.error ?? "Gagal membuat kunci 2FA.");
+        await showErrorAlert("Gagal Menyiapkan Verifikasi", data.error ?? "Silakan coba lagi.");
         return;
       }
       setMfaQr(data.qrDataUrl);
       setMfaManualKey(data.manualKey ?? null);
     } catch {
-      notify("err", "Gagal memulai setup 2FA.");
+      await showErrorAlert("Koneksi Bermasalah", "Gagal memulai pengaturan verifikasi 2 langkah.");
     } finally {
       setBusy(false);
     }
@@ -400,7 +475,6 @@ export default function AdminDashboardClient({
   const handleActivateMfa = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setFeedback(null);
     try {
       const res = await fetch("/api/admin/mfa/setup", {
         method: "PUT",
@@ -413,16 +487,19 @@ export default function AdminDashboardClient({
         recoveryCodes?: string[];
       };
       if (!res.ok || !data.ok) {
-        notify("err", data.error ?? "Aktivasi 2FA gagal.");
+        await showErrorAlert("Aktivasi Gagal", data.error ?? "Kode 6-digit tidak cocok.");
         return;
       }
       setIssuedRecoveryCodes(data.recoveryCodes ?? []);
       setMfaQr(null);
       setMfaCodeInput("");
-      notify("ok", "2FA TOTP berhasil diaktifkan! Simpan Recovery Codes Anda di tempat aman.");
+      await showSuccessAlert(
+        "Verifikasi 2 Langkah Aktif!",
+        "Simpan 8 kode pemulihan cadangan yang tampil di layar di tempat yang aman.",
+      );
       router.refresh();
     } catch {
-      notify("err", "Gagal mengaktifkan 2FA.");
+      await showErrorAlert("Koneksi Bermasalah", "Gagal mengaktifkan verifikasi 2 langkah.");
     } finally {
       setBusy(false);
     }
@@ -434,26 +511,21 @@ export default function AdminDashboardClient({
     { id: "packages", label: "Paket Layanan (WA)", icon: Package, badge: initialPackages.length },
     { id: "projects", label: "Proyek", icon: FolderKanban, badge: initialProjects.length },
     { id: "certifications", label: "Sertifikasi", icon: Award, badge: initialCertifications.length },
-    { id: "inquiries", label: "Pesan HR/Client", icon: Inbox, badge: unreadCount || undefined },
+    { id: "inquiries", label: "Pesan Masuk", icon: Inbox, badge: unreadCount || undefined },
     { id: "profile", label: "Profil & Nomor WA", icon: UserCog },
-    { id: "security", label: "2FA & Security Audit", icon: ShieldCheck },
+    { id: "security", label: "Keamanan Akun", icon: ShieldCheck },
   ];
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shadow-md">
-              KR
-            </div>
-            <div>
-              <h1 className="text-base sm:text-lg font-bold">Portfolioku CMS &amp; Security Center</h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Masuk sebagai <span className="font-semibold">{actor.email}</span> ({actor.role}) •{" "}
-                {actor.totpEnabled ? "2FA Aktif" : "2FA Belum Aktif"}
-              </p>
-            </div>
+          <div>
+            <h1 className="text-base sm:text-lg font-bold">Dashboard Pengelola Portofolio</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Masuk sebagai <span className="font-semibold">{actor.email}</span> •{" "}
+              {actor.totpEnabled ? "Verifikasi 2 Langkah Aktif" : "Verifikasi 2 Langkah Belum Aktif"}
+            </p>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -463,7 +535,7 @@ export default function AdminDashboardClient({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              Lihat Web Publik
+              Lihat Website
             </Link>
             <button
               onClick={handleLogout}
@@ -477,23 +549,6 @@ export default function AdminDashboardClient({
       </header>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        {feedback && (
-          <div
-            className={`mb-6 flex items-center gap-2.5 rounded-2xl p-4 text-sm border ${
-              feedback.type === "ok"
-                ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
-                : "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300"
-            }`}
-          >
-            {feedback.type === "ok" ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 shrink-0" />
-            )}
-            <span>{feedback.text}</span>
-          </div>
-        )}
-
         <div className="flex flex-wrap gap-2 mb-8">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -530,23 +585,42 @@ export default function AdminDashboardClient({
         {activeTab === "packages" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
-              <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
-                <Plus className="w-5 h-5 text-blue-600" />
-                Tambah Paket Layanan Baru
-              </h2>
-              <form onSubmit={handleCreatePackage} className="space-y-3.5 text-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-bold flex items-center gap-2">
+                  {editingPkgId ? (
+                    <Pencil className="w-5 h-5 text-amber-500" />
+                  ) : (
+                    <Plus className="w-5 h-5 text-blue-600" />
+                  )}
+                  {editingPkgId ? "Edit Paket Layanan" : "Tambah Paket Layanan Baru"}
+                </h2>
+                {editingPkgId && (
+                  <button
+                    type="button"
+                    onClick={resetPackageForm}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Batal Edit
+                  </button>
+                )}
+              </div>
+
+              <form onSubmit={handleSubmitPackage} className="space-y-3.5 text-sm">
                 <input
                   required
                   placeholder="Nama Paket (misal: Sistem Informasi HRIS)"
                   value={pkgName}
                   onChange={(e) => {
                     setPkgName(e.target.value);
-                    setPkgSlug(
-                      e.target.value
-                        .toLowerCase()
-                        .replace(/[^a-z0-9]+/g, "-")
-                        .replace(/^-|-$/g, ""),
-                    );
+                    if (!editingPkgId) {
+                      setPkgSlug(
+                        e.target.value
+                          .toLowerCase()
+                          .replace(/[^a-z0-9]+/g, "-")
+                          .replace(/^-|-$/g, ""),
+                      );
+                    }
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 />
@@ -560,7 +634,7 @@ export default function AdminDashboardClient({
                   />
                   <input
                     required
-                    placeholder="Kategori (Sistem Informasi & ERP)"
+                    placeholder="Kategori"
                     value={pkgCategory}
                     onChange={(e) => setPkgCategory(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
@@ -592,7 +666,7 @@ export default function AdminDashboardClient({
                 <textarea
                   required
                   rows={3}
-                  placeholder="Deskripsi nilai bisnis paket..."
+                  placeholder="Deskripsi manfaat paket..."
                   value={pkgDesc}
                   onChange={(e) => setPkgDesc(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
@@ -600,14 +674,14 @@ export default function AdminDashboardClient({
                 <textarea
                   required
                   rows={4}
-                  placeholder={"Daftar fitur (satu baris per fitur)\nContoh:\nMulti-role RBAC\nIntegrasi PostgreSQL 16"}
+                  placeholder={"Daftar fitur (satu baris per fitur)\nContoh:\nHak akses multi-peran\nLaporan otomatis & ekspor Excel"}
                   value={pkgFeatures}
                   onChange={(e) => setPkgFeatures(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 />
                 <input
                   required
-                  placeholder="Tech Highlights (pisahkan koma: Go, Next.js, PostgreSQL 16)"
+                  placeholder="Teknologi utama (pisahkan koma)"
                   value={pkgTech}
                   onChange={(e) => setPkgTech(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
@@ -615,14 +689,14 @@ export default function AdminDashboardClient({
                 <textarea
                   required
                   rows={2}
-                  placeholder="Template pesan otomatis ke WhatsApp saat diklik klien..."
+                  placeholder="Pesan otomatis ke WhatsApp saat klien mengklik paket ini..."
                   value={pkgWaTemplate}
                   onChange={(e) => setPkgWaTemplate(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 />
                 <div className="flex items-center justify-between gap-3">
                   <input
-                    placeholder="Badge (opsional: Paling Diminati)"
+                    placeholder="Label Unggulan (opsional: Paling Diminati)"
                     value={pkgBadge}
                     onChange={(e) => setPkgBadge(e.target.value)}
                     className="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
@@ -633,7 +707,7 @@ export default function AdminDashboardClient({
                       checked={pkgHighlight}
                       onChange={(e) => setPkgHighlight(e.target.checked)}
                     />
-                    Highlight Utama
+                    Tandai Utama
                   </label>
                 </div>
                 <button
@@ -641,7 +715,13 @@ export default function AdminDashboardClient({
                   disabled={busy}
                   className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Simpan Paket Layanan"}
+                  {busy ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : editingPkgId ? (
+                    "Simpan Perubahan Paket"
+                  ) : (
+                    "Tambah Paket Layanan"
+                  )}
                 </button>
               </form>
             </div>
@@ -649,8 +729,7 @@ export default function AdminDashboardClient({
             <div className="lg:col-span-7 space-y-4">
               {initialPackages.length === 0 ? (
                 <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 p-10 text-center text-sm text-slate-500">
-                  Belum ada paket layanan di PostgreSQL. Tambahkan lewat form di kiri atau jalankan{" "}
-                  <code className="font-mono">pnpm db:seed</code>.
+                  Belum ada paket layanan. Tambahkan paket pertama Anda lewat formulir di sebelah kiri.
                 </div>
               ) : (
                 initialPackages.map((pkg) => (
@@ -677,13 +756,24 @@ export default function AdminDashboardClient({
                         {pkg.tagline}
                       </p>
                     </div>
-                    <button
-                      onClick={() => handleDeleteItem(`/api/admin/packages/${pkg.id}`, pkg.name)}
-                      className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
-                      aria-label="Hapus paket"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() => startEditPackage(pkg)}
+                        className="p-2 rounded-xl text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 cursor-pointer"
+                        aria-label="Edit paket"
+                        title="Edit paket"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteItem(`/api/admin/packages/${pkg.id}`, pkg.name)}
+                        className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
+                        aria-label="Hapus paket"
+                        title="Hapus paket"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
@@ -695,11 +785,28 @@ export default function AdminDashboardClient({
         {activeTab === "projects" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
-              <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
-                <Plus className="w-5 h-5 text-blue-600" />
-                Tambah Proyek Portofolio
-              </h2>
-              <form onSubmit={handleCreateProject} className="space-y-3.5 text-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-bold flex items-center gap-2">
+                  {editingProjId ? (
+                    <Pencil className="w-5 h-5 text-amber-500" />
+                  ) : (
+                    <Plus className="w-5 h-5 text-blue-600" />
+                  )}
+                  {editingProjId ? "Edit Proyek" : "Tambah Proyek Portofolio"}
+                </h2>
+                {editingProjId && (
+                  <button
+                    type="button"
+                    onClick={resetProjectForm}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Batal Edit
+                  </button>
+                )}
+              </div>
+
+              <form onSubmit={handleSubmitProject} className="space-y-3.5 text-sm">
                 <input
                   required
                   placeholder="Judul Proyek"
@@ -722,40 +829,40 @@ export default function AdminDashboardClient({
                     }
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                   >
-                    <option value="PRODUCTION">Production</option>
-                    <option value="IN_PROGRESS">In Progress</option>
-                    <option value="CASE_STUDY">Case Study</option>
+                    <option value="PRODUCTION">Selesai / Live</option>
+                    <option value="IN_PROGRESS">Dalam Pengembangan</option>
+                    <option value="CASE_STUDY">Studi Kasus</option>
                   </select>
                 </div>
                 <textarea
                   required
                   rows={3}
-                  placeholder="Ringkasan arsitektur & solusi..."
+                  placeholder="Ringkasan solusi & fitur utama..."
                   value={projSummary}
                   onChange={(e) => setProjSummary(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 />
                 <input
-                  placeholder="Metrik Dampak HR/Bisnis (misal: Memangkas waktu presensi 70%)"
+                  placeholder="Hasil / Dampak Bisnis (misal: Mempercepat proses absensi 70%)"
                   value={projImpact}
                   onChange={(e) => setProjImpact(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 />
                 <input
                   required
-                  placeholder="Tech Stack (pisahkan koma: Go, PostgreSQL 16, Next.js)"
+                  placeholder="Teknologi (pisahkan koma: Go, Next.js, PostgreSQL)"
                   value={projTech}
                   onChange={(e) => setProjTech(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 />
                 <input
-                  placeholder="GitHub URL (https://github.com/...)"
+                  placeholder="Link GitHub (https://github.com/...)"
                   value={projGithub}
                   onChange={(e) => setProjGithub(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 />
                 <input
-                  placeholder="Live Demo URL (https://...)"
+                  placeholder="Link Demo Website (https://...)"
                   value={projDemo}
                   onChange={(e) => setProjDemo(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
@@ -765,7 +872,7 @@ export default function AdminDashboardClient({
                   disabled={busy}
                   className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer"
                 >
-                  Simpan Proyek
+                  {editingProjId ? "Simpan Perubahan Proyek" : "Tambah Proyek"}
                 </button>
               </form>
             </div>
@@ -778,30 +885,42 @@ export default function AdminDashboardClient({
                 >
                   <div>
                     <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">
-                      {p.category} • {p.status}
+                      {p.category} • {p.status === "PRODUCTION" ? "Selesai" : "Berjalan"}
                     </span>
                     <h3 className="text-base font-bold">{p.title}</h3>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{p.summary}</p>
                   </div>
-                  <button
-                    onClick={() => handleDeleteItem(`/api/admin/projects/${p.id}`, p.title)}
-                    className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      onClick={() => startEditProject(p)}
+                      className="p-2 rounded-xl text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 cursor-pointer"
+                      aria-label="Edit proyek"
+                      title="Edit proyek"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteItem(`/api/admin/projects/${p.id}`, p.title)}
+                      className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
+                      aria-label="Hapus proyek"
+                      title="Hapus proyek"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {/* TAB: SERTIFIKASI & UPLOAD R2 */}
+        {/* TAB: SERTIFIKASI */}
         {activeTab === "certifications" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
               <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
                 <Plus className="w-5 h-5 text-blue-600" />
-                Tambah Sertifikasi (Cloudflare R2 WebP)
+                Tambah Sertifikasi
               </h2>
               <form onSubmit={handleCreateCertification} className="space-y-3.5 text-sm">
                 <input
@@ -830,7 +949,7 @@ export default function AdminDashboardClient({
                 <textarea
                   required
                   rows={3}
-                  placeholder="Deskripsi kompetensi..."
+                  placeholder="Deskripsi sertifikasi..."
                   value={certDesc}
                   onChange={(e) => setCertDesc(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
@@ -838,21 +957,21 @@ export default function AdminDashboardClient({
                 <div className="space-y-2">
                   <input
                     required
-                    placeholder="URL Gambar Sertifikat (atau upload ke R2 di bawah)"
+                    placeholder="Link Gambar Sertifikat (atau unggah file di bawah)"
                     value={certImageUrl}
                     onChange={(e) => setCertImageUrl(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                   />
                   <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700">
                     <Upload className="w-3.5 h-3.5" />
-                    Upload &amp; Kompres WebP ke R2
+                    Unggah Gambar Sertifikat
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       className="hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
-                        if (f) handleUploadR2(f, "images", (url) => setCertImageUrl(url));
+                        if (f) handleUploadFile(f, "images", (url) => setCertImageUrl(url));
                       }}
                     />
                   </label>
@@ -885,6 +1004,7 @@ export default function AdminDashboardClient({
                       handleDeleteItem(`/api/admin/certifications/${c.id}`, c.title)
                     }
                     className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
+                    aria-label="Hapus sertifikasi"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -894,12 +1014,12 @@ export default function AdminDashboardClient({
           </div>
         )}
 
-        {/* TAB: PESAN MASUK HR / CLIENT */}
+        {/* TAB: PESAN MASUK */}
         {activeTab === "inquiries" && (
           <div className="space-y-4">
             {initialInquiries.length === 0 ? (
               <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-12 text-center text-sm text-slate-500">
-                Belum ada pesan masuk dari HR atau Klien.
+                Belum ada pesan masuk dari pengunjung.
               </div>
             ) : (
               initialInquiries.map((inq) => (
@@ -914,7 +1034,11 @@ export default function AdminDashboardClient({
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
                     <div>
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 mr-2">
-                        {inq.inquiryType}
+                        {inq.inquiryType === "HIRING_HR"
+                          ? "Rekrutmen HR"
+                          : inq.inquiryType === "PROJECT_PACKAGE"
+                            ? "Pemesanan Paket"
+                            : "Konsultasi"}
                       </span>
                       <strong className="text-sm">{inq.senderName}</strong>{" "}
                       <span className="text-xs text-slate-500">
@@ -944,7 +1068,7 @@ export default function AdminDashboardClient({
             onSubmit={handleSaveProfile}
             className="max-w-3xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-4 text-sm"
           >
-            <h2 className="text-lg font-bold mb-2">Pengaturan Profil Eksekutif &amp; WhatsApp</h2>
+            <h2 className="text-lg font-bold mb-2">Pengaturan Profil &amp; WhatsApp</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold mb-1">Nama Lengkap</label>
@@ -957,7 +1081,7 @@ export default function AdminDashboardClient({
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1">
-                  Nomor WhatsApp Tujuan Paket (Format 628...)
+                  Nomor WhatsApp Tujuan (Format 628...)
                 </label>
                 <input
                   placeholder="6281234567890"
@@ -969,7 +1093,7 @@ export default function AdminDashboardClient({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Headline Utama (HR &amp; Client)</label>
+              <label className="block text-xs font-semibold mb-1">Jabatan / Keahlian Utama</label>
               <input
                 required
                 value={headline}
@@ -979,7 +1103,7 @@ export default function AdminDashboardClient({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Sub-headline</label>
+              <label className="block text-xs font-semibold mb-1">Slogan Singkat</label>
               <input
                 required
                 value={subheadline}
@@ -989,7 +1113,7 @@ export default function AdminDashboardClient({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">Ringkasan Profesional</label>
+              <label className="block text-xs font-semibold mb-1">Tentang Saya</label>
               <textarea
                 required
                 rows={4}
@@ -1034,16 +1158,7 @@ export default function AdminDashboardClient({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold mb-1">Teks Badge Ketersediaan</label>
-                <input
-                  required
-                  value={availabilityText}
-                  onChange={(e) => setAvailabilityText(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">URL Foto Profil / Avatar (R2)</label>
+                <label className="block text-xs font-semibold mb-1">Foto Profil</label>
                 <div className="flex gap-2">
                   <input
                     required
@@ -1059,17 +1174,17 @@ export default function AdminDashboardClient({
                       className="hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
-                        if (f) handleUploadR2(f, "images", (url) => setAvatarUrl(url));
+                        if (f) handleUploadFile(f, "images", (url) => setAvatarUrl(url));
                       }}
                     />
                   </label>
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">URL CV / Resume PDF (R2)</label>
+                <label className="block text-xs font-semibold mb-1">File CV / Resume (PDF)</label>
                 <div className="flex gap-2">
                   <input
-                    placeholder="https://... atau upload PDF"
+                    placeholder="https://... atau unggah PDF"
                     value={cvUrl}
                     onChange={(e) => setCvUrl(e.target.value)}
                     className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
@@ -1082,7 +1197,7 @@ export default function AdminDashboardClient({
                       className="hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
-                        if (f) handleUploadR2(f, "documents", (url) => setCvUrl(url));
+                        if (f) handleUploadFile(f, "documents", (url) => setCvUrl(url));
                       }}
                     />
                   </label>
@@ -1100,14 +1215,17 @@ export default function AdminDashboardClient({
               />
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs font-semibold">
+            <div className="hidden">
+              <input
+                value={availabilityText}
+                onChange={(e) => setAvailabilityText(e.target.value)}
+              />
               <input
                 type="checkbox"
                 checked={isAvailable}
                 onChange={(e) => setIsAvailable(e.target.checked)}
               />
-              Tampilkan indikator hijau &ldquo;Available for Hire / Projects&rdquo; di Hero
-            </label>
+            </div>
 
             <div className="pt-2">
               <button
@@ -1115,17 +1233,17 @@ export default function AdminDashboardClient({
                 disabled={busy}
                 className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer"
               >
-                Simpan Perubahan Profil
+                {busy ? "Menyimpan..." : "Simpan Perubahan Profil"}
               </button>
             </div>
           </form>
         )}
 
-        {/* TAB: 2FA TOTP & SECURITY AUDIT LOGS */}
+        {/* TAB: KEAMANAN AKUN & VERIFIKASI 2 LANGKAH */}
         {activeTab === "security" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-              <h2 className="text-lg font-bold">Autentikasi Dua Faktor (RFC 6238 TOTP)</h2>
+              <h2 className="text-lg font-bold">Verifikasi 2 Langkah</h2>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Status saat ini:{" "}
                 <strong
@@ -1135,7 +1253,7 @@ export default function AdminDashboardClient({
                       : "text-amber-600 dark:text-amber-400"
                   }
                 >
-                  {actor.totpEnabled ? "Aktif (Terenkripsi AES-256-GCM)" : "Belum Diaktifkan"}
+                  {actor.totpEnabled ? "Aktif" : "Belum Diaktifkan"}
                 </strong>
               </p>
 
@@ -1145,7 +1263,9 @@ export default function AdminDashboardClient({
                   disabled={busy}
                   className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
                 >
-                  {actor.totpEnabled ? "Konfigurasi Ulang 2FA & Recovery Codes" : "Aktifkan 2FA TOTP Sekarang"}
+                  {actor.totpEnabled
+                    ? "Atur Ulang Verifikasi 2 Langkah"
+                    : "Aktifkan Verifikasi 2 Langkah"}
                 </button>
               )}
 
@@ -1154,7 +1274,7 @@ export default function AdminDashboardClient({
                   <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col items-center">
                     <Image
                       src={mfaQr}
-                      alt="TOTP QR Code"
+                      alt="QR Code Verifikasi 2 Langkah"
                       width={200}
                       height={200}
                       unoptimized
@@ -1162,14 +1282,14 @@ export default function AdminDashboardClient({
                     />
                     {mfaManualKey && (
                       <p className="mt-2 text-[11px] font-mono text-slate-500 break-all text-center">
-                        Manual Key: {mfaManualKey}
+                        Kode Manual: {mfaManualKey}
                       </p>
                     )}
                   </div>
                   <input
                     required
                     maxLength={6}
-                    placeholder="Masukkan 6-digit kode dari Google Authenticator"
+                    placeholder="Masukkan 6-digit kode dari aplikasi Authenticator"
                     value={mfaCodeInput}
                     onChange={(e) => setMfaCodeInput(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center font-mono tracking-widest"
@@ -1179,7 +1299,7 @@ export default function AdminDashboardClient({
                     disabled={busy}
                     className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
                   >
-                    Verifikasi &amp; Aktifkan 2FA
+                    Verifikasi &amp; Aktifkan
                   </button>
                 </form>
               )}
@@ -1187,7 +1307,7 @@ export default function AdminDashboardClient({
               {issuedRecoveryCodes && (
                 <div className="p-4 rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 space-y-2">
                   <p className="text-xs font-bold text-amber-900 dark:text-amber-300">
-                    SIMPAN 8 SINGLE-USE RECOVERY CODES INI SEKARANG (Hanya ditampilkan satu kali):
+                    SIMPAN 8 KODE CADANGAN INI SEKARANG (Hanya ditampilkan satu kali):
                   </p>
                   <div className="grid grid-cols-2 gap-2 font-mono text-xs">
                     {issuedRecoveryCodes.map((rc) => (
@@ -1204,7 +1324,7 @@ export default function AdminDashboardClient({
             </div>
 
             <div className="lg:col-span-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
-              <h2 className="text-lg font-bold mb-4">Log Audit Keamanan Terbaru (OWASP A09)</h2>
+              <h2 className="text-lg font-bold mb-4">Riwayat Aktivitas Keamanan</h2>
               <div className="space-y-2.5 max-h-120 overflow-y-auto pr-1">
                 {initialAuditLogs.map((log) => (
                   <div

@@ -3,8 +3,9 @@
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ShieldCheck, Lock, Mail, ArrowLeft, AlertCircle, Loader2 } from "lucide-react";
+import { ShieldCheck, Lock, Mail, ArrowLeft, Loader2 } from "lucide-react";
 import TurnstileWidget from "@/app/components/security/TurnstileWidget";
+import { showErrorAlert, showSuccessAlert } from "@/app/lib/swal";
 
 export default function LoginFormClient() {
   const router = useRouter();
@@ -13,7 +14,6 @@ export default function LoginFormClient() {
   const [turnstileToken, setTurnstileToken] = useState("");
   const [resetCounter, setResetCounter] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleTurnstileVerify = useCallback((token: string) => {
     setTurnstileToken(token);
@@ -21,10 +21,12 @@ export default function LoginFormClient() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg(null);
 
     if (!turnstileToken) {
-      setErrorMsg("Silakan selesaikan verifikasi keamanan Cloudflare Turnstile terlebih dahulu.");
+      await showErrorAlert(
+        "Verifikasi Diperlukan",
+        "Mohon selesaikan verifikasi keamanan di bawah terlebih dahulu.",
+      );
       return;
     }
 
@@ -44,19 +46,23 @@ export default function LoginFormClient() {
         ok: boolean;
         error?: string;
         redirectTo?: string;
+        mfaRequired?: boolean;
       };
 
       if (!res.ok || !data.ok) {
-        setErrorMsg(data.error ?? "Autentikasi gagal.");
+        await showErrorAlert("Gagal Masuk", data.error ?? "Email atau password tidak sesuai.");
         setTurnstileToken("");
         setResetCounter((c) => c + 1);
         return;
       }
 
+      if (!data.mfaRequired) {
+        await showSuccessAlert("Berhasil Masuk", "Selamat datang kembali di Dashboard Admin.");
+      }
       router.push(data.redirectTo ?? "/admin");
       router.refresh();
     } catch {
-      setErrorMsg("Gagal terhubung ke server autentikasi.");
+      await showErrorAlert("Koneksi Bermasalah", "Tidak dapat terhubung ke server. Silakan coba lagi.");
       setResetCounter((c) => c + 1);
     } finally {
       setLoading(false);
@@ -76,7 +82,7 @@ export default function LoginFormClient() {
           className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 mb-6 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          Kembali ke Portofolio Publik
+          Kembali ke Halaman Utama
         </Link>
 
         <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-8 shadow-2xl">
@@ -86,20 +92,13 @@ export default function LoginFormClient() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-                Executive Admin Portal
+                Masuk ke Dashboard
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Dilindungi OWASP Top 10, Turnstile &amp; 2FA TOTP
+                Akses khusus pengelola website
               </p>
             </div>
           </div>
-
-          {errorMsg && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 p-3.5 text-xs text-rose-700 dark:text-rose-300">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
@@ -107,7 +106,7 @@ export default function LoginFormClient() {
                 htmlFor="admin-email"
                 className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5"
               >
-                Email Administrator
+                Email
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -119,7 +118,7 @@ export default function LoginFormClient() {
                   maxLength={255}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@domain.com"
+                  placeholder="nama@email.com"
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -130,7 +129,7 @@ export default function LoginFormClient() {
                 htmlFor="admin-password"
                 className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5"
               >
-                Password
+                Kata Sandi
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -165,10 +164,10 @@ export default function LoginFormClient() {
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Memverifikasi Kredensial...
+                  Memproses...
                 </>
               ) : (
-                "Masuk dengan Aman"
+                "Masuk"
               )}
             </button>
           </form>

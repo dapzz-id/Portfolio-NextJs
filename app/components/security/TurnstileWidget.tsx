@@ -145,8 +145,8 @@ export default function TurnstileWidget({
         className="rounded-xl border border-amber-300/60 dark:border-amber-700/60 bg-amber-50/80 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300"
       >
         {process.env.NODE_ENV === "production"
-          ? "Cloudflare Turnstile belum dikonfigurasi (Fail-Closed aktif)."
-          : "Mode Dev Lokal: NEXT_PUBLIC_TURNSTILE_SITE_KEY belum diisi (otomatis fail-closed di produksi)."}
+          ? "Verifikasi keamanan sedang tidak tersedia. Silakan muat ulang halaman."
+          : "Mode Lokal: Verifikasi keamanan otomatis dilewati saat pengembangan."}
       </div>
     );
   }

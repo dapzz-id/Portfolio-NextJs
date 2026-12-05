@@ -71,9 +71,8 @@ export default function Packages({ packages, whatsappNumber }: PackagesProps) {
           Pilih Paket Sesuai Skala Kebutuhan Anda
         </h2>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-          Transparan, terstruktur, dan dibangun dengan standar keamanan perusahaan teknologi besar
-          (PostgreSQL 16, Next.js / Go, &amp; OWASP Top 10). Klik paket pilihan Anda untuk langsung
-          berkonsultasi via WhatsApp.
+          Transparan, terstruktur, dan dirancang siap pakai untuk mendukung pertumbuhan bisnis Anda.
+          Klik paket pilihan Anda untuk langsung berkonsultasi via WhatsApp.
         </p>
       </div>
 
