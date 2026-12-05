@@ -1,4 +1,3 @@
-import Image from "next/image";
 import {
   ArrowRight,
   Download,
@@ -8,6 +7,7 @@ import {
   Layers,
   Award,
 } from "lucide-react";
+import LanyardCard from "./ui/LanyardCard";
 import type { siteProfiles } from "@/src/db/schema";
 
 interface HeroProps {
@@ -42,18 +42,8 @@ export default function Hero({ profile, projectCount, certCount, packageCount }:
 
   return (
     <section id="home" className="scroll-mt-32 space-y-12">
-      <div className="flex flex-col-reverse lg:flex-row items-center justify-between gap-12 lg:gap-16">
+      <div className="flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-14">
         <div className="flex-1 text-center lg:text-left max-w-2xl lg:max-w-none">
-          {profile.isAvailable && (
-            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-semibold mb-6">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-              </span>
-              <span>{profile.availabilityText}</span>
-            </div>
-          )}
-
           <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-3">
             {profile.headline}
           </p>
@@ -106,33 +96,12 @@ export default function Hero({ profile, projectCount, certCount, packageCount }:
           </div>
         </div>
 
-        {/* Executive Portrait Card */}
-        <div className="shrink-0 flex justify-center">
-          <div className="relative w-64 h-64 sm:w-76 sm:h-76 lg:w-92 lg:h-92">
-            <div className="absolute -inset-3 rounded-[2.5rem] bg-linear-to-tr from-blue-600/30 via-indigo-500/25 to-cyan-400/30 blur-2xl" />
-            <div className="relative w-full h-full rounded-[2.25rem] overflow-hidden border-2 border-white/80 dark:border-slate-800 shadow-2xl bg-slate-200 dark:bg-slate-900">
-              <Image
-                src={profile.avatarUrl || "/me.jpg"}
-                alt={profile.fullName}
-                fill
-                sizes="(max-width: 768px) 280px, 380px"
-                className="object-cover"
-                priority
-              />
-            </div>
-            <div className="absolute -bottom-4 -left-4 sm:-left-6 px-4 py-2.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-slate-800 shadow-xl flex items-center gap-2.5">
-              <ShieldCheck className="w-5 h-5 text-emerald-500 shrink-0" />
-              <div className="text-left">
-                <p className="text-[11px] font-bold text-slate-900 dark:text-white leading-tight">
-                  Security-First Engineer
-                </p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                  OWASP Top 10 &amp; PostgreSQL 16
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Interactive Animated Lanyard Card — Desktop Only (otomatis hilang di Mobile/Tablet) */}
+        <LanyardCard
+          fullName={profile.fullName}
+          avatarUrl={profile.avatarUrl || "/me.jpg"}
+          location={profile.location}
+        />
       </div>
 
       {/* HR & Client Value Highlights Strip */}
