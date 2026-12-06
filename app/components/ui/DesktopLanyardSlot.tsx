@@ -6,9 +6,7 @@ import dynamic from "next/dynamic";
 const LazyLanyardCard = dynamic(() => import("./LanyardCard"), {
   ssr: false,
   loading: () => (
-    <div className="hidden lg:flex w-96 h-124 items-center justify-center">
-      <div className="w-78 h-96 rounded-[1.85rem] bg-slate-200/60 dark:bg-slate-800/40 animate-pulse" />
-    </div>
+    <div className="w-78 h-104 mt-28 rounded-[1.85rem] bg-slate-200/50 dark:bg-slate-800/40" />
   ),
 });
 
@@ -29,9 +27,14 @@ export default function DesktopLanyardSlot(props: DesktopLanyardSlotProps) {
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  if (!isDesktop) {
-    return null;
-  }
-
-  return <LazyLanyardCard {...props} />;
+  // Pre-reserve exact desktop box via CSS on SSR to guarantee CLS = 0.000 while keeping 0 KB JS on mobile
+  return (
+    <div className="hidden lg:flex w-96 min-h-140 shrink-0 items-start justify-center">
+      {isDesktop ? (
+        <LazyLanyardCard {...props} />
+      ) : (
+        <div className="w-78 h-104 mt-28 rounded-[1.85rem] bg-slate-200/40 dark:bg-slate-800/30" />
+      )}
+    </div>
+  );
 }

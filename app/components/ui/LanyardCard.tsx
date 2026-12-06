@@ -203,10 +203,10 @@ export default function LanyardCard({
         {/* ID Card Footer Specs & Micro Barcode */}
         <div className="mt-3.5 pt-3 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
           <div className="text-left">
-            <p className="text-[10px] uppercase tracking-wider font-bold text-slate-400 dark:text-slate-500">
+            <p className="text-[10px] uppercase tracking-wider font-bold text-slate-600 dark:text-slate-400">
               Base
             </p>
-            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate max-w-40">
+            <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate max-w-40">
               {location}
             </p>
           </div>
@@ -225,7 +225,7 @@ export default function LanyardCard({
       </motion.div>
 
       {/* Interactive Drag Hint */}
-      <div className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+      <div className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-400">
         <GripHorizontal className="w-3.5 h-3.5" />
         <span>Tarik &amp; ayunkan kartu ID</span>
       </div>
