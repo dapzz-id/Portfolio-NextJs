@@ -1,7 +1,5 @@
 "use client";
 
-import Swal from "sweetalert2";
-
 function getSwalTheme() {
   const isDark =
     typeof document !== "undefined" && document.documentElement.classList.contains("dark");
@@ -16,7 +14,13 @@ function getSwalTheme() {
       };
 }
 
+async function getSwal() {
+  const mod = await import("sweetalert2");
+  return mod.default;
+}
+
 export async function showSuccessAlert(title: string, text?: string): Promise<void> {
+  const Swal = await getSwal();
   const theme = getSwalTheme();
   await Swal.fire({
     icon: "success",
@@ -31,6 +35,7 @@ export async function showSuccessAlert(title: string, text?: string): Promise<vo
 }
 
 export async function showErrorAlert(title: string, text?: string): Promise<void> {
+  const Swal = await getSwal();
   const theme = getSwalTheme();
   await Swal.fire({
     icon: "error",
@@ -43,6 +48,7 @@ export async function showErrorAlert(title: string, text?: string): Promise<void
 }
 
 export async function showConfirmDelete(itemName: string): Promise<boolean> {
+  const Swal = await getSwal();
   const theme = getSwalTheme();
   const result = await Swal.fire({
     icon: "warning",

@@ -3,7 +3,6 @@
 import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { Sun, Moon } from "lucide-react";
-import { motion } from "framer-motion";
 
 const emptySubscribe = () => () => {};
 
@@ -22,14 +21,13 @@ export default function ThemeToggle() {
   const isDark = resolvedTheme === "dark";
 
   return (
-    <motion.button
-      whileHover={{ scale: 1.06 }}
-      whileTap={{ scale: 0.94 }}
+    <button
+      type="button"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label="Ganti tema tampilan"
-      className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 transition-colors"
+      className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 transition-transform duration-200 hover:scale-105 active:scale-95"
     >
       {isDark ? <Sun size={16} /> : <Moon size={16} />}
-    </motion.button>
+    </button>
   );
 }

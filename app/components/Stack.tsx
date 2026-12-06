@@ -1,5 +1,3 @@
-"use client";
-
 import InteractiveCard from "./ui/InteractiveCard";
 import type { StackBadgeItem, techStacks } from "@/src/db/schema";
 

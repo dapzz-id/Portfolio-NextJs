@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Sparkles } from "lucide-react";
 import ThemeToggle from "./themes/Toggle";
 
@@ -29,19 +28,16 @@ export default function Navbar() {
 
   return (
     <>
-      {/* Desktop Clean Island Navbar (tanpa KR / Kadavi.dev) */}
+      {/* Desktop Clean Island Navbar */}
       <header className="fixed top-5 left-1/2 -translate-x-1/2 z-40 hidden lg:block w-auto max-w-[95vw]">
-        <motion.div
-          initial={{ y: -20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.45, ease: "easeOut" }}
+        <div
           className={`flex items-center gap-2 px-3 py-2 rounded-full border transition-all duration-300 ${
             scrolled
               ? "bg-white/85 dark:bg-slate-900/85 backdrop-blur-2xl border-slate-200/80 dark:border-slate-700/70 shadow-xl shadow-slate-900/5 dark:shadow-black/40"
               : "bg-white/60 dark:bg-slate-900/60 backdrop-blur-xl border-slate-200/50 dark:border-slate-800/60 shadow-md"
           }`}
         >
-          <nav className="flex items-center gap-1">
+          <nav aria-label="Navigasi utama" className="flex items-center gap-1">
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
@@ -65,7 +61,7 @@ export default function Navbar() {
             </Link>
             <ThemeToggle />
           </div>
-        </motion.div>
+        </div>
       </header>
 
       {/* Mobile / Tablet Clean Island Navbar */}
@@ -80,45 +76,39 @@ export default function Navbar() {
           <ThemeToggle />
 
           <button
+            type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             className="p-2 rounded-full text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             aria-label="Buka navigasi"
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
 
-        <AnimatePresence>
-          {mobileOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="mt-2.5 p-4 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200 dark:border-slate-800 shadow-2xl"
-            >
-              <nav className="flex flex-col gap-1">
-                {NAV_LINKS.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMobileOpen(false)}
-                    className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
+        {mobileOpen && (
+          <div className="mt-2.5 p-4 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200 dark:border-slate-800 shadow-2xl">
+            <nav aria-label="Navigasi seluler" className="flex flex-col gap-1">
+              {NAV_LINKS.map((link) => (
                 <Link
-                  href="/layanan#packages"
+                  key={link.href}
+                  href={link.href}
                   onClick={() => setMobileOpen(false)}
-                  className="mt-2 px-4 py-3 rounded-xl bg-blue-600 text-white text-center text-sm font-bold shadow-md shadow-blue-600/20"
+                  className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                 >
-                  Lihat Paket &amp; Konsultasi WA
+                  {link.label}
                 </Link>
-              </nav>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              ))}
+              <Link
+                href="/layanan#packages"
+                onClick={() => setMobileOpen(false)}
+                className="mt-2 px-4 py-3 rounded-xl bg-blue-600 text-white text-center text-sm font-bold shadow-md shadow-blue-600/20"
+              >
+                Lihat Paket &amp; Konsultasi WA
+              </Link>
+            </nav>
+          </div>
+        )}
       </header>
     </>
   );

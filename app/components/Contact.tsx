@@ -137,13 +137,13 @@ export default function Contact({ profile, packages }: ContactProps) {
               href={directWaUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between p-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-xl shadow-emerald-600/20 transition-all"
+              className="flex items-center justify-between p-5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white shadow-xl shadow-emerald-700/20 transition-all"
             >
               <div className="flex items-center gap-3.5">
                 <FaWhatsapp className="text-3xl shrink-0" />
                 <div>
                   <p className="text-sm font-extrabold">Chat Langsung via WhatsApp</p>
-                  <p className="text-xs text-emerald-100">Respons cepat untuk HR &amp; Konsultasi Proyek</p>
+                  <p className="text-xs text-white/95">Respons cepat untuk HR &amp; Konsultasi Proyek</p>
                 </div>
               </div>
               <Send className="w-4 h-4" />
@@ -208,10 +208,14 @@ export default function Contact({ profile, packages }: ContactProps) {
           <form onSubmit={handleSubmit} className="space-y-4 text-sm">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                <label
+                  htmlFor="contact-name"
+                  className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5"
+                >
                   Nama Lengkap *
                 </label>
                 <input
+                  id="contact-name"
                   required
                   minLength={2}
                   maxLength={120}
@@ -222,10 +226,14 @@ export default function Contact({ profile, packages }: ContactProps) {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                <label
+                  htmlFor="contact-email"
+                  className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5"
+                >
                   Email Kerja / Bisnis *
                 </label>
                 <input
+                  id="contact-email"
                   type="email"
                   required
                   maxLength={255}
@@ -239,10 +247,14 @@ export default function Contact({ profile, packages }: ContactProps) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                <label
+                  htmlFor="contact-company"
+                  className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5"
+                >
                   Perusahaan / Organisasi
                 </label>
                 <input
+                  id="contact-company"
                   maxLength={160}
                   value={companyOrOrg}
                   onChange={(e) => setCompanyOrOrg(e.target.value)}
@@ -251,10 +263,14 @@ export default function Contact({ profile, packages }: ContactProps) {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                <label
+                  htmlFor="contact-inquiry-type"
+                  className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5"
+                >
                   Tujuan Menghubungi *
                 </label>
                 <select
+                  id="contact-inquiry-type"
                   value={inquiryType}
                   onChange={(e) =>
                     setInquiryType(
@@ -272,10 +288,14 @@ export default function Contact({ profile, packages }: ContactProps) {
 
             {inquiryType === "PROJECT_PACKAGE" && packages.length > 0 && (
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                <label
+                  htmlFor="contact-package-id"
+                  className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5"
+                >
                   Pilih Paket Referensi
                 </label>
                 <select
+                  id="contact-package-id"
                   value={packageId}
                   onChange={(e) => setPackageId(e.target.value)}
                   className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
@@ -291,10 +311,14 @@ export default function Contact({ profile, packages }: ContactProps) {
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              <label
+                htmlFor="contact-message"
+                className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5"
+              >
                 Detail Pesan / Deskripsi Posisi / Kebutuhan Sistem *
               </label>
               <textarea
+                id="contact-message"
                 required
                 minLength={10}
                 maxLength={2500}

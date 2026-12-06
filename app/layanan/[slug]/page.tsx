@@ -211,7 +211,7 @@ export default async function PackageDetailSeoPage({
               href={waHref}
               target={cleanWa ? "_blank" : undefined}
               rel={cleanWa ? "noopener noreferrer" : undefined}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm sm:text-base shadow-xl shadow-emerald-600/25 transition-all"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm sm:text-base shadow-xl shadow-emerald-700/25 transition-all"
             >
               <FaWhatsapp className="text-xl" />
               <span>Pesan &amp; Konsultasi Paket Ini via WhatsApp</span>

@@ -206,7 +206,7 @@ export default function Packages({ packages, whatsappNumber }: PackagesProps) {
                   <button
                     type="button"
                     onClick={() => handleDirectOrder(pkg)}
-                    className="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    className="w-full py-3.5 px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm shadow-lg shadow-emerald-700/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
                   >
                     <FaWhatsapp className="text-lg" />
                     <span>{cleanWa ? "Pilih Paket via WhatsApp" : "Konsultasikan Paket Ini"}</span>
@@ -228,10 +228,11 @@ export default function Packages({ packages, whatsappNumber }: PackagesProps) {
 
                   <Link
                     href={`/layanan/${pkg.slug}`}
+                    aria-label={`Baca rincian lengkap paket ${pkg.name}`}
                     className={`block w-full text-center py-1.5 text-xs font-semibold hover:underline ${
                       pkg.isHighlighted
                         ? "text-blue-300"
-                        : "text-blue-600 dark:text-blue-400"
+                        : "text-blue-700 dark:text-blue-400"
                     }`}
                   >
                     Baca Rincian Lengkap Paket &rarr;
@@ -312,7 +313,7 @@ export default function Packages({ packages, whatsappNumber }: PackagesProps) {
 
               <button
                 type="submit"
-                className="w-full py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 cursor-pointer"
+                className="w-full py-3.5 px-6 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-700/25 cursor-pointer"
               >
                 <FaWhatsapp className="text-lg" />
                 <span>

@@ -7,7 +7,7 @@ import {
   Layers,
   Award,
 } from "lucide-react";
-import LanyardCard from "./ui/LanyardCard";
+import DesktopLanyardSlot from "./ui/DesktopLanyardSlot";
 import type { siteProfiles } from "@/src/db/schema";
 
 interface HeroProps {
@@ -90,8 +90,8 @@ export default function Hero({ profile, projectCount, certCount, packageCount }:
           </div>
         </div>
 
-        {/* Interactive Animated Lanyard Card — Desktop Only (otomatis hilang di Mobile/Tablet) */}
-        <LanyardCard
+        {/* Interactive Animated Lanyard Card — Desktop Only (0 KB JS on mobile) */}
+        <DesktopLanyardSlot
           fullName={profile.fullName}
           avatarUrl={profile.avatarUrl || "/me.jpg"}
           location={profile.location}
@@ -127,27 +127,27 @@ export default function Hero({ profile, projectCount, certCount, packageCount }:
         </div>
 
         <div className="rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur border border-slate-200/80 dark:border-slate-800 p-5">
-          <div className="flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400 mb-1.5">
+          <div className="flex items-center gap-2.5 text-emerald-700 dark:text-emerald-400 mb-1.5">
             <Award className="w-4 h-4" />
             <span className="text-xs font-bold uppercase tracking-wider">Kredensial</span>
           </div>
           <p className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
             {certCount} Sertifikasi
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
             BNSP Nasional, Cloud, &amp; Juara LKS
           </p>
         </div>
 
         <div className="rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur border border-slate-200/80 dark:border-slate-800 p-5">
-          <div className="flex items-center gap-2.5 text-cyan-600 dark:text-cyan-400 mb-1.5">
+          <div className="flex items-center gap-2.5 text-cyan-700 dark:text-cyan-400 mb-1.5">
             <ShieldCheck className="w-4 h-4" />
             <span className="text-xs font-bold uppercase tracking-wider">Solusi Siap Pakai</span>
           </div>
           <p className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
             {packageCount} Paket Jasa
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
             Konsultasi langsung via WhatsApp
           </p>
         </div>

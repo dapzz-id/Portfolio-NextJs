@@ -47,6 +47,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   compress: true,
+  experimental: {
+    inlineCss: true,
+    optimizePackageImports: ["lucide-react", "react-icons", "framer-motion"],
+  },
   serverExternalPackages: ["pg", "ioredis", "sharp", "bcryptjs"],
   images: {
     formats: ["image/avif", "image/webp"],
