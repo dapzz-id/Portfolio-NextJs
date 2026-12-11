@@ -4,10 +4,12 @@ import { getDb } from "@/src/db";
 import {
   certifications,
   contactInquiries,
+  educations,
   projects,
   securityAuditLogs,
   servicePackages,
   siteProfiles,
+  techStacks,
 } from "@/src/db/schema";
 import { getVerifiedSessionContext } from "@/src/lib/security/auth";
 import AdminDashboardClient from "./AdminDashboardClient";
@@ -22,7 +24,7 @@ export default async function AdminPage() {
   }
 
   const db = getDb();
-  const [profileRows, packageRows, projectRows, certRows, inquiryRows, auditRows] =
+  const [profileRows, packageRows, projectRows, certRows, inquiryRows, auditRows, educationRows, stackRows] =
     await Promise.all([
       db
         .select()
@@ -54,6 +56,8 @@ export default async function AdminPage() {
         .from(securityAuditLogs)
         .orderBy(desc(securityAuditLogs.createdAt))
         .limit(25),
+      db.select().from(educations).orderBy(asc(educations.sortOrder)),
+      db.select().from(techStacks).orderBy(asc(techStacks.sortOrder)),
     ]);
 
   return (
@@ -65,6 +69,8 @@ export default async function AdminPage() {
       initialCertifications={certRows}
       initialInquiries={inquiryRows}
       initialAuditLogs={auditRows}
+      initialEducations={educationRows}
+      initialStacks={stackRows}
     />
   );
 }

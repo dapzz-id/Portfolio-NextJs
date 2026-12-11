@@ -11,6 +11,7 @@ import {
   index,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { stackBadgeTones } from "@/src/lib/stack-options";
 
 export const userRoleEnum = pgEnum("user_role", ["SUPER_ADMIN", "EDITOR"]);
 
@@ -27,7 +28,7 @@ export interface ManagedDomainItem {
 
 export interface StackBadgeItem {
   name: string;
-  tone: "blue" | "indigo" | "purple" | "sky" | "emerald" | "teal" | "amber" | "rose" | "slate";
+  tone: (typeof stackBadgeTones)[number];
 }
 
 export const users = pgTable(

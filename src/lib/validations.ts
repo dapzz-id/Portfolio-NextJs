@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { stackBadgeTones, stackGradientOptions } from "./stack-options";
 
 const safeUrlSchema = z
   .string()
@@ -133,23 +134,13 @@ export const techStackInputSchema = z
   .object({
     title: z.string().trim().min(2).max(120),
     description: z.string().trim().min(5).max(800),
-    gradient: z.string().trim().min(3).max(100).default("from-blue-500 to-cyan-400"),
+    gradient: z.enum(stackGradientOptions.map((option) => option.value)).optional(),
     items: z
       .array(
         z
           .object({
             name: z.string().trim().min(1).max(60),
-            tone: z.enum([
-              "blue",
-              "indigo",
-              "purple",
-              "sky",
-              "emerald",
-              "teal",
-              "amber",
-              "rose",
-              "slate",
-            ]),
+            tone: z.enum(stackBadgeTones),
           })
           .strict(),
       )
@@ -158,6 +149,28 @@ export const techStackInputSchema = z
     sortOrder: z.number().int().min(0).max(9999).default(0),
   })
   .strict();
+
+export const socialLinksInputSchema = z.array(
+  z.object({
+    platform: z.string().trim().min(1).max(40),
+    label: z.string().trim().min(1).max(60),
+    url: safeUrlSchema.refine((value) => {
+      if (value.startsWith("mailto:")) {
+        return z.email().safeParse(value.slice("mailto:".length).split("?")[0]).success;
+      }
+      if (value.startsWith("/")) {
+        return !value.startsWith("//") &&
+          URL.parse(value, "https://internal.invalid")?.origin === "https://internal.invalid";
+      }
+      try {
+        const url = new URL(value);
+        return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
+      } catch {
+        return false;
+      }
+    }, { message: "Masukkan URL HTTPS, alamat mailto: yang valid, atau path internal." }),
+  }).strict(),
+).max(12);
 
 export const siteProfileUpdateSchema = z
   .object({
@@ -178,17 +191,7 @@ export const siteProfileUpdateSchema = z
       .regex(/^[0-9]*$/, "Nomor WhatsApp hanya boleh berisi angka kode negara (misal 62812...)."),
     whatsappGreeting: z.string().trim().min(5).max(280),
     emailPublic: z.email("Email publik tidak valid.").trim().max(255),
-    socialLinks: z
-      .array(
-        z
-          .object({
-            platform: z.string().trim().min(1).max(40),
-            label: z.string().trim().min(1).max(60),
-            url: safeUrlSchema,
-          })
-          .strict(),
-      )
-      .max(12),
+    socialLinks: socialLinksInputSchema.optional(),
     managedDomains: z
       .array(
         z

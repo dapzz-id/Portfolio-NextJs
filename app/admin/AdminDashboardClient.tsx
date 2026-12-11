@@ -11,6 +11,8 @@ import {
   Inbox,
   ShieldCheck,
   UserCog,
+  GraduationCap,
+  Layers,
   LogOut,
   ExternalLink,
   Plus,
@@ -33,9 +35,14 @@ import type {
   certifications,
   contactInquiries,
   securityAuditLogs,
+  educations,
+  techStacks,
 } from "@/src/db/schema";
+import { EducationEditor, TechStackEditor } from "./PortfolioContentEditor";
+import { SocialLinksEditor, type SocialLinkDraft } from "./SocialLinksEditor";
 
-type TabId = "packages" | "projects" | "certifications" | "inquiries" | "profile" | "security";
+type TabId = "packages" | "projects" | "certifications" | "inquiries" | "profile" | "security"
+  | "education" | "tech-stack";
 
 interface AdminDashboardClientProps {
   actor: AuthenticatedAdminContext;
@@ -45,6 +52,8 @@ interface AdminDashboardClientProps {
   initialCertifications: (typeof certifications.$inferSelect)[];
   initialInquiries: (typeof contactInquiries.$inferSelect)[];
   initialAuditLogs: (typeof securityAuditLogs.$inferSelect)[];
+  initialEducations: (typeof educations.$inferSelect)[];
+  initialStacks: (typeof techStacks.$inferSelect)[];
 }
 
 export default function AdminDashboardClient({
@@ -55,9 +64,15 @@ export default function AdminDashboardClient({
   initialCertifications,
   initialInquiries,
   initialAuditLogs,
+  initialEducations,
+  initialStacks,
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("packages");
+  const [socialLinks, setSocialLinks] = useState<SocialLinkDraft[]>(() =>
+    (initialProfile?.socialLinks ?? []).map((link, index) => ({ ...link, key: String(index) })),
+  );
+  const [socialLinksDirty, setSocialLinksDirty] = useState(false);
   const [busy, setBusy] = useState(false);
 
   // Profile state
@@ -274,7 +289,9 @@ export default function AdminDashboardClient({
           whatsappNumber: whatsappNumber.replace(/[^\d]/g, ""),
           whatsappGreeting,
           emailPublic,
-          socialLinks: initialProfile?.socialLinks ?? [],
+          socialLinks: socialLinksDirty
+            ? socialLinks.map(({ platform, label, url }) => ({ platform, label, url }))
+            : undefined,
           managedDomains: initialProfile?.managedDomains ?? [],
         }),
       });
@@ -283,6 +300,7 @@ export default function AdminDashboardClient({
         await showErrorAlert("Gagal Menyimpan", data.error ?? "Perubahan profil belum tersimpan.");
         return;
       }
+      setSocialLinksDirty(false);
       await showSuccessAlert("Profil Diperbarui", "Perubahan profil & nomor WhatsApp berhasil disimpan.");
       router.refresh();
     } catch {
@@ -545,6 +563,8 @@ export default function AdminDashboardClient({
     { id: "inquiries", label: "Pesan Masuk", icon: Inbox, badge: unreadCount || undefined },
     { id: "profile", label: "Profil & Nomor WA", icon: UserCog },
     { id: "security", label: "Keamanan Akun", icon: ShieldCheck },
+    { id: "education", label: "Pendidikan", icon: GraduationCap, badge: initialEducations.length },
+    { id: "tech-stack", label: "Tech Stack", icon: Layers, badge: initialStacks.length },
   ];
 
   return (
@@ -1299,6 +1319,17 @@ export default function AdminDashboardClient({
               />
             </div>
 
+            {actor.role === "SUPER_ADMIN" && (
+              <SocialLinksEditor
+                links={socialLinks}
+                disabled={busy}
+                onChange={(links) => {
+                  setSocialLinks(links);
+                  setSocialLinksDirty(true);
+                }}
+              />
+            )}
+
             <div className="pt-2">
               <button
                 type="submit"
@@ -1310,6 +1341,9 @@ export default function AdminDashboardClient({
             </div>
           </form>
         )}
+
+        {activeTab === "education" && <EducationEditor items={initialEducations} actor={actor} />}
+        {activeTab === "tech-stack" && <TechStackEditor items={initialStacks} actor={actor} />}
 
         {/* TAB: KEAMANAN AKUN & VERIFIKASI 2 LANGKAH */}
         {activeTab === "security" && (

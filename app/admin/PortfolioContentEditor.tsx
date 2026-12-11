@@ -1,0 +1,260 @@
+"use client";
+
+import { useState, type FormEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { showConfirmDelete, showErrorAlert, showSuccessAlert } from "@/app/lib/swal";
+import type { educations, techStacks } from "@/src/db/schema";
+import type { AuthenticatedAdminContext } from "@/src/lib/security/auth";
+import { stackBadgeTones, stackGradientOptions } from "@/src/lib/stack-options";
+
+type Education = typeof educations.$inferSelect;
+type TechStack = typeof techStacks.$inferSelect;
+type Section = "education" | "tech-stack";
+type EditorProps<Item> = { items: Item[]; actor: AuthenticatedAdminContext };
+
+const panelClass = "rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6";
+const inputClass = "mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-normal text-sm";
+const labelClass = "block text-xs font-semibold";
+const primaryButtonClass = "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50";
+const secondaryButtonClass = "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-semibold cursor-pointer disabled:opacity-50";
+
+interface ContentEditorProps<Item> extends EditorProps<Item> {
+  section: Section;
+  heading: string;
+  singular: string;
+  visibleLimit: number;
+  itemTitle: (item: Item) => string;
+  itemDetail: (item: Item) => string;
+  fields: (item: Item | undefined) => ReactNode;
+  readFields: (form: FormData) => object;
+}
+
+function ContentEditor<Item extends { id: string; createdById: string; sortOrder: number }>({
+  section, heading, singular, visibleLimit, items, actor, itemTitle, itemDetail, fields, readFields,
+}: ContentEditorProps<Item>) {
+  const router = useRouter();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const selected = items.find((item) => item.id === selectedId);
+  const canEdit = (item: Item) => actor.role === "SUPER_ADMIN" || item.createdById === actor.userId;
+  const nextOrder = Math.min(9999, Math.max(-1, ...items.map((item) => item.sortOrder)) + 1);
+
+  async function mutate(payload: object, title: string, closeEditor: boolean) {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/admin/portfolio-content", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = (await response.json()) as { ok: boolean; error?: string };
+      if (!response.ok || !result.ok) {
+        await showErrorAlert("Perubahan Gagal", result.error ?? "Perubahan belum tersimpan.");
+        return;
+      }
+
+      if (closeEditor) {
+        setSelectedId(null);
+      }
+      router.refresh();
+      await showSuccessAlert(title);
+    } catch {
+      await showErrorAlert("Koneksi Bermasalah", "Tidak dapat terhubung ke server.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    void mutate({
+      action: `save-${section}`,
+      id: selected?.id,
+      data: { ...readFields(form), sortOrder: Number(form.get("sortOrder")) },
+    }, `${singular} Tersimpan`, true);
+  }
+
+  async function remove(item: Item) {
+    if (await showConfirmDelete(itemTitle(item))) {
+      await mutate({ action: "delete", section, id: item.id }, `${singular} Dihapus`, item.id === selectedId);
+    }
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <section className={`${panelClass} space-y-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">{heading}</h2>
+          <button type="button" className={primaryButtonClass} disabled={busy} onClick={() => setSelectedId("")}>
+            <Plus className="size-4" /> Tambah {singular}
+          </button>
+        </div>
+        {items.length >= visibleLimit && (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Situs publik menampilkan {visibleLimit} entri pertama berdasarkan urutan tampil.
+          </p>
+        )}
+        {items.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">Belum ada entri.</p>}
+        <ul className="space-y-2.5">
+          {items.map((item) => (
+            <li key={item.id} className="flex items-start justify-between gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold break-words">{itemTitle(item)}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 break-words">{itemDetail(item)}</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Urutan {item.sortOrder}</p>
+              </div>
+              {canEdit(item) && (
+                <div className="flex shrink-0 gap-1">
+                  <button type="button" aria-label={`Edit ${itemTitle(item)}`} disabled={busy}
+                    className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50"
+                    onClick={() => setSelectedId(item.id)}>
+                    <Pencil className="size-4" />
+                  </button>
+                  <button type="button" aria-label={`Hapus ${itemTitle(item)}`} disabled={busy}
+                    className="p-2 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer disabled:opacity-50"
+                    onClick={() => void remove(item)}>
+                    <Trash2 className="size-4" />
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+      {(selectedId === "" || selected) && (
+        <form key={selectedId} className={panelClass} onSubmit={save}>
+          <fieldset disabled={busy} className="space-y-4">
+            <h3 className="text-base font-bold">{selected ? "Edit" : "Tambah"} {singular}</h3>
+            {fields(selected)}
+            <label className={labelClass}>
+              Urutan tampil
+              <input type="number" name="sortOrder" min={0} max={9999} required
+                defaultValue={selected?.sortOrder ?? nextOrder} className={inputClass} />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className={primaryButtonClass}>
+                {busy ? "Menyimpan..." : "Simpan"}
+              </button>
+              <button type="button" className={secondaryButtonClass} onClick={() => setSelectedId(null)}>Batal</button>
+            </div>
+          </fieldset>
+        </form>
+      )}
+    </div>
+  );
+}
+
+export function EducationEditor(props: EditorProps<Education>) {
+  return (
+    <ContentEditor {...props} section="education" heading="Riwayat Pendidikan" singular="Pendidikan"
+      visibleLimit={12} itemTitle={(item) => item.institution} itemDetail={(item) => item.highlight}
+      fields={(item) => (
+        <>
+          <label className={labelClass}>
+            Institusi
+            <input name="institution" required minLength={3} maxLength={180}
+              defaultValue={item?.institution} className={inputClass} />
+          </label>
+          <label className={labelClass}>
+            Program / lokasi
+            <input name="highlight" required minLength={3} maxLength={160}
+              defaultValue={item?.highlight} className={inputClass} />
+          </label>
+          <label className={labelClass}>
+            Periode atau predikat
+            <input name="period" required minLength={2} maxLength={60}
+              defaultValue={item?.period} className={inputClass} />
+          </label>
+          <label className={labelClass}>
+            Deskripsi
+            <textarea name="description" required minLength={10} maxLength={1500} rows={4}
+              defaultValue={item?.description} className={inputClass} />
+          </label>
+        </>
+      )}
+      readFields={(form) => ({
+        institution: form.get("institution"),
+        highlight: form.get("highlight"),
+        period: form.get("period"),
+        description: form.get("description"),
+      })}
+    />
+  );
+}
+
+function StackFields({ item }: { item?: TechStack }) {
+  const [badges, setBadges] = useState(() =>
+    (item?.items.length ? item.items : [{ name: "", tone: "blue" as const }])
+      .map((badge, index) => ({ ...badge, key: String(index) })),
+  );
+  const gradient = item?.gradient ?? stackGradientOptions[0].value;
+  const knownGradient = stackGradientOptions.some((option) => option.value === gradient);
+
+  return (
+    <>
+      <label className={labelClass}>
+        Judul kartu
+        <input name="title" required minLength={2} maxLength={120} defaultValue={item?.title} className={inputClass} />
+      </label>
+      <label className={labelClass}>
+        Deskripsi
+        <textarea name="description" required minLength={5} maxLength={800} rows={4}
+          defaultValue={item?.description} className={inputClass} />
+      </label>
+      <label className={labelClass}>
+        Gradien kartu
+        <select name="gradient" defaultValue={knownGradient ? gradient : ""} className={inputClass}>
+          {!knownGradient && <option value="">Pertahankan gradien saat ini</option>}
+          {stackGradientOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+      </label>
+      <div className="space-y-2.5">
+        <h4 className="text-sm font-semibold">Badge Teknologi</h4>
+        {badges.map((badge, index) => (
+          <div key={badge.key} className="flex items-end gap-2">
+            <label className={`${labelClass} min-w-0 flex-1`}>
+              Nama
+              <input aria-label={`Nama badge ${index + 1}`} name="badgeName" required maxLength={60}
+                defaultValue={badge.name} className={inputClass} />
+            </label>
+            <label className={labelClass}>
+              Warna
+              <select aria-label={`Warna badge ${index + 1}`} name="badgeTone" defaultValue={badge.tone} className={inputClass}>
+                {stackBadgeTones.map((tone) => <option key={tone} value={tone}>{tone}</option>)}
+              </select>
+            </label>
+            <button type="button" disabled={badges.length === 1} aria-label={`Hapus badge ${index + 1}`}
+              className="p-2.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer disabled:opacity-50"
+              onClick={() => setBadges(badges.filter((entry) => entry.key !== badge.key))}>
+              <Trash2 className="size-4" />
+            </button>
+          </div>
+        ))}
+        <button type="button" disabled={badges.length >= 20} className={secondaryButtonClass}
+          onClick={() => setBadges([...badges, { key: crypto.randomUUID(), name: "", tone: "blue" }])}>
+          <Plus className="size-4" /> Tambah Badge
+        </button>
+      </div>
+    </>
+  );
+}
+
+export function TechStackEditor(props: EditorProps<TechStack>) {
+  return (
+    <ContentEditor {...props} section="tech-stack" heading="Arsitektur & Tech Stack Produksi" singular="Tech Stack"
+      visibleLimit={20} itemTitle={(item) => item.title} itemDetail={(item) => item.items.map((badge) => badge.name).join(", ")}
+      fields={(item) => <StackFields item={item} />}
+      readFields={(form) => {
+        const tones = form.getAll("badgeTone");
+        return {
+          title: form.get("title"),
+          description: form.get("description"),
+          gradient: form.get("gradient") || undefined,
+          items: form.getAll("badgeName").map((name, index) => ({ name, tone: tones[index] })),
+        };
+      }}
+    />
+  );
+}
