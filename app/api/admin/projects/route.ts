@@ -13,6 +13,8 @@ import {
 } from "@/src/lib/security/request-guard";
 import { assertSafePublicHrefUrl } from "@/src/lib/security/ssrf";
 import { projectInputSchema } from "@/src/lib/validations";
+import { projectFieldLabels, type ProjectFieldErrors } from "@/src/lib/project-validation";
+import { projectErrorResponse, projectValidationResponse } from "./validation";
 
 export async function GET(req: NextRequest) {
   const requestId = getOrCreateRequestId(req);
@@ -59,21 +61,32 @@ export async function POST(req: NextRequest) {
     return safeErrorResponse("Unauthorized.", 401, requestId);
   }
 
-  const parsed = await parseStrictJson(req, projectInputSchema, { maxBytes: 16_384, requestId });
+  const parsed = await parseStrictJson(req, projectInputSchema, {
+    maxBytes: 16_384, requestId, onValidationError: projectValidationResponse,
+  });
   if (!parsed.ok) {
     return parsed.response;
   }
 
   const d = parsed.data;
 
-  for (const candidateUrl of [d.githubUrl, d.liveDemoUrl]) {
+  const urlErrors: ProjectFieldErrors = {};
+  for (const field of ["githubUrl", "liveDemoUrl"] as const) {
+    const candidateUrl = d[field];
     if (candidateUrl && candidateUrl.startsWith("https://")) {
       try {
         assertSafePublicHrefUrl(candidateUrl);
       } catch {
-        return safeErrorResponse("URL eksternal tidak valid atau mengarah ke jaringan internal.", 422, requestId);
+        urlErrors[field] = "Masukkan URL HTTPS publik yang valid.";
       }
     }
+  }
+  const badUrlField = urlErrors.githubUrl ? "githubUrl" : "liveDemoUrl";
+  if (urlErrors[badUrlField]) {
+    return projectErrorResponse({
+      error: `${projectFieldLabels[badUrlField]}: ${urlErrors[badUrlField]}`,
+      fieldErrors: urlErrors,
+    }, requestId);
   }
 
   try {

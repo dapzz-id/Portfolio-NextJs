@@ -7,16 +7,15 @@ import { showConfirmDelete, showErrorAlert, showSuccessAlert } from "@/app/lib/s
 import type { educations, techStacks } from "@/src/db/schema";
 import type { AuthenticatedAdminContext } from "@/src/lib/security/auth";
 import { stackBadgeTones, stackGradientOptions } from "@/src/lib/stack-options";
+import { AdminSectionHeader, adminCard, adminCardGrid, adminPrimaryAction } from "./AdminSectionHeader";
 
 type Education = typeof educations.$inferSelect;
 type TechStack = typeof techStacks.$inferSelect;
 type Section = "education" | "tech-stack";
 type EditorProps<Item> = { items: Item[]; actor: AuthenticatedAdminContext };
 
-const panelClass = "rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6";
 const inputClass = "mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-normal text-sm";
 const labelClass = "block text-xs font-semibold";
-const primaryButtonClass = "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50";
 const secondaryButtonClass = "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-semibold cursor-pointer disabled:opacity-50";
 
 interface ContentEditorProps<Item> extends EditorProps<Item> {
@@ -40,6 +39,12 @@ function ContentEditor<Item extends { id: string; createdById: string; sortOrder
   const canEdit = (item: Item) => actor.role === "SUPER_ADMIN" || item.createdById === actor.userId;
   const nextOrder = Math.min(9999, Math.max(-1, ...items.map((item) => item.sortOrder)) + 1);
 
+  function showEditor(id: string | null) {
+    setSelectedId(id);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    requestAnimationFrame(() => document.getElementById("admin-section-heading")?.focus({ preventScroll: true }));
+  }
+
   async function mutate(payload: object, title: string, closeEditor: boolean) {
     setBusy(true);
     try {
@@ -55,7 +60,7 @@ function ContentEditor<Item extends { id: string; createdById: string; sortOrder
       }
 
       if (closeEditor) {
-        setSelectedId(null);
+        showEditor(null);
       }
       router.refresh();
       await showSuccessAlert(title);
@@ -82,38 +87,59 @@ function ContentEditor<Item extends { id: string; createdById: string; sortOrder
     }
   }
 
+  if (selectedId === "" || selected) {
+    return (
+      <section className="space-y-4">
+        <AdminSectionHeader title={`${selected ? "Edit" : "Tambah"} ${singular}`}
+          back={{ onClick: () => showEditor(null), disabled: busy }} />
+        <form key={selectedId} className={adminCard} onSubmit={save}>
+          <fieldset disabled={busy} className="min-w-0 space-y-4 sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0">
+            {fields(selected)}
+            <label className={labelClass}>
+              Urutan tampil
+              <input type="number" name="sortOrder" min={0} max={9999} required
+                defaultValue={selected?.sortOrder ?? nextOrder} className={inputClass} />
+            </label>
+            <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white py-3 sm:col-span-2 dark:border-slate-800 dark:bg-slate-900">
+              <button type="button" className={secondaryButtonClass} onClick={() => showEditor(null)}>Batal</button>
+              <button type="submit" className={adminPrimaryAction}>
+                {busy ? "Menyimpan..." : "Simpan"}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      </section>
+    );
+  }
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-      <section className={`${panelClass} space-y-4`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">{heading}</h2>
-          <button type="button" className={primaryButtonClass} disabled={busy} onClick={() => setSelectedId("")}>
-            <Plus className="size-4" /> Tambah {singular}
-          </button>
-        </div>
+      <section className="space-y-4">
+        <AdminSectionHeader title={heading} count={items.length}
+          add={{ label: `Tambah ${singular}`, disabled: busy, onClick: () => showEditor("") }} />
         {items.length >= visibleLimit && (
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Situs publik menampilkan {visibleLimit} entri pertama berdasarkan urutan tampil.
           </p>
         )}
-        {items.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">Belum ada entri.</p>}
-        <ul className="space-y-2.5">
+        {items.length === 0 && <p className={`${adminCard} text-sm text-slate-600 dark:text-slate-400`}>Belum ada entri.</p>}
+        <ul className={adminCardGrid}>
           {items.map((item) => (
-            <li key={item.id} className="flex items-start justify-between gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+            <li key={item.id} className={`${adminCard} flex flex-col gap-3`}>
               <div className="min-w-0">
                 <p className="text-sm font-semibold break-words">{itemTitle(item)}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 break-words">{itemDetail(item)}</p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Urutan {item.sortOrder}</p>
               </div>
               {canEdit(item) && (
-                <div className="flex shrink-0 gap-1">
+                <div className="mt-auto flex gap-1 border-t border-slate-100 pt-2 dark:border-slate-800">
                   <button type="button" aria-label={`Edit ${itemTitle(item)}`} disabled={busy}
-                    className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50"
-                    onClick={() => setSelectedId(item.id)}>
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950/50 cursor-pointer disabled:opacity-50"
+                    onClick={() => showEditor(item.id)}>
                     <Pencil className="size-4" />
+                    Edit
                   </button>
                   <button type="button" aria-label={`Hapus ${itemTitle(item)}`} disabled={busy}
-                    className="p-2 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer disabled:opacity-50"
+                    className="ml-auto grid size-10 place-items-center rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer disabled:opacity-50"
                     onClick={() => void remove(item)}>
                     <Trash2 className="size-4" />
                   </button>
@@ -123,26 +149,6 @@ function ContentEditor<Item extends { id: string; createdById: string; sortOrder
           ))}
         </ul>
       </section>
-      {(selectedId === "" || selected) && (
-        <form key={selectedId} className={panelClass} onSubmit={save}>
-          <fieldset disabled={busy} className="space-y-4">
-            <h3 className="text-base font-bold">{selected ? "Edit" : "Tambah"} {singular}</h3>
-            {fields(selected)}
-            <label className={labelClass}>
-              Urutan tampil
-              <input type="number" name="sortOrder" min={0} max={9999} required
-                defaultValue={selected?.sortOrder ?? nextOrder} className={inputClass} />
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <button type="submit" className={primaryButtonClass}>
-                {busy ? "Menyimpan..." : "Simpan"}
-              </button>
-              <button type="button" className={secondaryButtonClass} onClick={() => setSelectedId(null)}>Batal</button>
-            </div>
-          </fieldset>
-        </form>
-      )}
-    </div>
   );
 }
 
@@ -167,7 +173,7 @@ export function EducationEditor(props: EditorProps<Education>) {
             <input name="period" required minLength={2} maxLength={60}
               defaultValue={item?.period} className={inputClass} />
           </label>
-          <label className={labelClass}>
+          <label className={`${labelClass} sm:col-span-2`}>
             Deskripsi
             <textarea name="description" required minLength={10} maxLength={1500} rows={4}
               defaultValue={item?.description} className={inputClass} />
@@ -210,7 +216,7 @@ function StackFields({ item }: { item?: TechStack }) {
           {stackGradientOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       </label>
-      <div className="space-y-2.5">
+      <div className="min-w-0 space-y-2.5 sm:col-span-2">
         <h4 className="text-sm font-semibold">Badge Teknologi</h4>
         {badges.map((badge, index) => (
           <div key={badge.key} className="flex items-end gap-2">

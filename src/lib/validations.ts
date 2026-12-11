@@ -80,13 +80,15 @@ export const servicePackageInputSchema = z
   })
   .strict();
 
+export const PROJECT_IMPACT_MAX_LENGTH = 160;
+
 export const projectInputSchema = z
   .object({
     title: z.string().trim().min(3).max(160),
     category: z.string().trim().min(2).max(100),
     status: z.enum(["PRODUCTION", "IN_PROGRESS", "CASE_STUDY"]).default("PRODUCTION"),
     summary: z.string().trim().min(10).max(2500),
-    impactMetric: z.string().trim().max(160).optional().nullable(),
+    impactMetric: z.string().trim().max(PROJECT_IMPACT_MAX_LENGTH).optional().nullable(),
     techStack: z.array(z.string().trim().min(1).max(60)).min(1).max(20),
     gradient: z.string().trim().min(3).max(100).default("from-blue-500 to-cyan-400"),
     thumbnailUrl: safeUrlSchema.optional().nullable(),

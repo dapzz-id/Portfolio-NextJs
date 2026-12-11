@@ -15,12 +15,11 @@ import {
   Layers,
   LogOut,
   ExternalLink,
-  Plus,
   Pencil,
   Trash2,
   Upload,
   Loader2,
-  X,
+  ChevronDown,
 } from "lucide-react";
 import { showConfirmDelete, showErrorAlert, showSuccessAlert } from "@/app/lib/swal";
 import ImageCropperModal, {
@@ -41,9 +40,21 @@ import type {
 import { EducationEditor, TechStackEditor } from "./PortfolioContentEditor";
 import { SocialLinksEditor, type SocialLinkDraft } from "./SocialLinksEditor";
 import { ManagedDomainsEditor, type ManagedDomainDraft } from "./ManagedDomainsEditor";
+import { ProjectTextField } from "./ProjectTextField";
+import { describeProjectValidation, isProjectField, type ProjectFieldErrors } from "@/src/lib/project-validation";
+import { PROJECT_IMPACT_MAX_LENGTH, projectInputSchema } from "@/src/lib/validations";
+import { AdminSectionHeader, adminCard, adminCardGrid, adminPrimaryAction } from "./AdminSectionHeader";
 
 type TabId = "packages" | "projects" | "certifications" | "inquiries" | "profile" | "security"
   | "education" | "tech-stack";
+type ContentTab = "packages" | "projects" | "certifications";
+type ProfileSection = "details" | "social" | "domains";
+
+const profileSections: { id: ProfileSection; label: string }[] = [
+  { id: "details", label: "Profil & WA" },
+  { id: "social", label: "Tautan Sosial" },
+  { id: "domains", label: "Domain Produksi" },
+];
 
 interface AdminDashboardClientProps {
   actor: AuthenticatedAdminContext;
@@ -70,6 +81,8 @@ export default function AdminDashboardClient({
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("packages");
+  const [contentEditor, setContentEditor] = useState<ContentTab | null>(null);
+  const [profileSection, setProfileSection] = useState<ProfileSection>("details");
   const [socialLinks, setSocialLinks] = useState<SocialLinkDraft[]>(() =>
     (initialProfile?.socialLinks ?? []).map((link, index) => ({ ...link, key: String(index) })),
   );
@@ -132,6 +145,7 @@ export default function AdminDashboardClient({
   const [projGithub, setProjGithub] = useState("");
   const [projDemo, setProjDemo] = useState("");
   const [projThumbnailUrl, setProjThumbnailUrl] = useState("");
+  const [projectErrors, setProjectErrors] = useState<ProjectFieldErrors>({});
 
   // Image Cropper modal state
   const [cropState, setCropState] = useState<{
@@ -152,6 +166,26 @@ export default function AdminDashboardClient({
   const [mfaManualKey, setMfaManualKey] = useState<string | null>(null);
   const [mfaCodeInput, setMfaCodeInput] = useState("");
   const [issuedRecoveryCodes, setIssuedRecoveryCodes] = useState<string[] | null>(null);
+
+  const goToSectionHeading = () => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    requestAnimationFrame(() => document.getElementById("admin-section-heading")?.focus({ preventScroll: true }));
+  };
+
+  const changeTab = (tab: TabId) => {
+    setActiveTab(tab);
+    goToSectionHeading();
+  };
+
+  const openContentEditor = (tab: ContentTab) => {
+    setContentEditor(tab);
+    goToSectionHeading();
+  };
+
+  const closeContentEditor = () => {
+    setContentEditor(null);
+    goToSectionHeading();
+  };
 
   const resetPackageForm = () => {
     setEditingPkgId(null);
@@ -183,10 +217,11 @@ export default function AdminDashboardClient({
     setPkgWaTemplate(pkg.whatsappTemplate);
     setPkgBadge(pkg.badgeText ?? "");
     setPkgHighlight(pkg.isHighlighted);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    openContentEditor("packages");
   };
 
   const resetProjectForm = () => {
+    setProjectErrors({});
     setEditingProjId(null);
     setProjTitle("");
     setProjCategory("Platform ERP");
@@ -200,6 +235,7 @@ export default function AdminDashboardClient({
   };
 
   const startEditProject = (p: typeof projects.$inferSelect) => {
+    setProjectErrors({});
     setEditingProjId(p.id);
     setProjTitle(p.title);
     setProjCategory(p.category);
@@ -212,7 +248,14 @@ export default function AdminDashboardClient({
     setProjGithub(p.githubUrl ?? "");
     setProjDemo(p.liveDemoUrl ?? "");
     setProjThumbnailUrl(p.thumbnailUrl ?? "");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    openContentEditor("projects");
+  };
+
+  const resetCertificationForm = () => {
+    setCertTitle("");
+    setCertIssuer("");
+    setCertDesc("");
+    setCertImageUrl("");
   };
 
   const handleLogout = async () => {
@@ -273,8 +316,17 @@ export default function AdminDashboardClient({
     }
   };
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const invalid = e.currentTarget.querySelector<HTMLInputElement | HTMLTextAreaElement>("input:invalid, textarea:invalid");
+    if (invalid) {
+      setProfileSection("details");
+      requestAnimationFrame(() => {
+        invalid.focus();
+        invalid.reportValidity();
+      });
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch("/api/admin/profile", {
@@ -304,12 +356,19 @@ export default function AdminDashboardClient({
       });
       const data = (await res.json()) as { ok: boolean; error?: string };
       if (!res.ok || !data.ok) {
+        if (data.error?.includes("managedDomains") || data.error?.startsWith("URL domain")) {
+          setProfileSection("domains");
+        } else if (data.error?.includes("socialLinks")) {
+          setProfileSection("social");
+        } else if (data.error?.startsWith("Validasi gagal")) {
+          setProfileSection("details");
+        }
         await showErrorAlert("Gagal Menyimpan", data.error ?? "Perubahan profil belum tersimpan.");
         return;
       }
       setSocialLinksDirty(false);
       setManagedDomainsDirty(false);
-      await showSuccessAlert("Profil Diperbarui", "Perubahan profil & nomor WhatsApp berhasil disimpan.");
+      await showSuccessAlert("Profil Diperbarui", "Perubahan berhasil disimpan.");
       router.refresh();
     } catch {
       await showErrorAlert("Koneksi Bermasalah", "Tidak dapat terhubung ke server.");
@@ -370,6 +429,7 @@ export default function AdminDashboardClient({
           : `Paket "${pkgName}" berhasil ditambahkan ke halaman utama.`,
       );
       resetPackageForm();
+      closeContentEditor();
       router.refresh();
     } catch {
       await showErrorAlert("Koneksi Bermasalah", "Gagal menyimpan data paket.");
@@ -399,40 +459,59 @@ export default function AdminDashboardClient({
     }
   };
 
-  const handleSubmitProject = async (e: React.FormEvent) => {
+  const handleSubmitProject = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    const showProjectErrors = (errors: ProjectFieldErrors) => {
+      setProjectErrors(errors);
+      requestAnimationFrame(() => {
+        const firstInvalid = Array.from(form.elements).find((element) =>
+          element instanceof HTMLElement && element.getAttribute("aria-invalid") === "true",
+        );
+        if (firstInvalid instanceof HTMLElement) firstInvalid.focus();
+      });
+    };
+    const isEdit = Boolean(editingProjId);
+    const payload = {
+      title: projTitle,
+      category: projCategory,
+      status: projStatus,
+      summary: projSummary,
+      impactMetric: projImpact || null,
+      techStack: projTech.split(",").map((s) => s.trim()).filter(Boolean),
+      gradient: "from-blue-500 to-cyan-400",
+      thumbnailUrl: projThumbnailUrl || null,
+      githubUrl: projGithub || null,
+      liveDemoUrl: projDemo || null,
+      isFeatured: true,
+      isPublished: true,
+      sortOrder: isEdit ? 1 : initialProjects.length + 1,
+    };
+    const parsed = projectInputSchema.safeParse(payload);
+    if (!parsed.success) {
+      const { fieldErrors, error } = describeProjectValidation(parsed.error, payload);
+      showProjectErrors(fieldErrors);
+      if (Object.keys(fieldErrors).length === 0) await showErrorAlert("Data Proyek Tidak Valid", error);
+      return;
+    }
+
+    setProjectErrors({});
     setBusy(true);
     try {
-      const techStack = projTech
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-      const isEdit = Boolean(editingProjId);
       const endpoint = isEdit ? `/api/admin/projects/${editingProjId}` : "/api/admin/projects";
       const method = isEdit ? "PUT" : "POST";
 
       const res = await fetch(endpoint, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: projTitle,
-          category: projCategory,
-          status: projStatus,
-          summary: projSummary,
-          impactMetric: projImpact || null,
-          techStack,
-          gradient: "from-blue-500 to-cyan-400",
-          thumbnailUrl: projThumbnailUrl || null,
-          githubUrl: projGithub || null,
-          liveDemoUrl: projDemo || null,
-          isFeatured: true,
-          isPublished: true,
-          sortOrder: isEdit ? 1 : initialProjects.length + 1,
-        }),
+        body: JSON.stringify(parsed.data),
       });
-      const data = (await res.json()) as { ok: boolean; error?: string };
+      const data = (await res.json()) as { ok: boolean; error?: string; fieldErrors?: ProjectFieldErrors };
       if (!res.ok || !data.ok) {
+        if (data.fieldErrors && Object.keys(data.fieldErrors).length > 0) {
+          showProjectErrors(data.fieldErrors);
+          return;
+        }
         await showErrorAlert(
           isEdit ? "Gagal Memperbarui Proyek" : "Gagal Menambahkan Proyek",
           data.error ?? "Mohon periksa kembali isian formulir Anda.",
@@ -446,6 +525,7 @@ export default function AdminDashboardClient({
           : `Proyek "${projTitle}" berhasil ditambahkan.`,
       );
       resetProjectForm();
+      closeContentEditor();
       router.refresh();
     } catch {
       await showErrorAlert("Koneksi Bermasalah", "Gagal menyimpan data proyek.");
@@ -477,10 +557,8 @@ export default function AdminDashboardClient({
         return;
       }
       await showSuccessAlert("Sertifikasi Ditambahkan", `"${certTitle}" berhasil disimpan.`);
-      setCertTitle("");
-      setCertIssuer("");
-      setCertDesc("");
-      setCertImageUrl("");
+      resetCertificationForm();
+      closeContentEditor();
       router.refresh();
     } catch {
       await showErrorAlert("Koneksi Bermasalah", "Gagal menyimpan sertifikasi.");
@@ -565,71 +643,84 @@ export default function AdminDashboardClient({
   const unreadCount = initialInquiries.filter((i) => !i.isRead).length;
 
   const tabs: { id: TabId; label: string; icon: typeof Package; badge?: number }[] = [
-    { id: "packages", label: "Paket Layanan (WA)", icon: Package, badge: initialPackages.length },
+    { id: "packages", label: "Paket Layanan", icon: Package, badge: initialPackages.length },
     { id: "projects", label: "Proyek", icon: FolderKanban, badge: initialProjects.length },
     { id: "certifications", label: "Sertifikasi", icon: Award, badge: initialCertifications.length },
+    { id: "education", label: "Pendidikan", icon: GraduationCap, badge: initialEducations.length },
+    { id: "tech-stack", label: "Tech Stack", icon: Layers, badge: initialStacks.length },
     { id: "inquiries", label: "Pesan Masuk", icon: Inbox, badge: unreadCount || undefined },
     { id: "profile", label: "Profil & Nomor WA", icon: UserCog },
     { id: "security", label: "Keamanan Akun", icon: ShieldCheck },
-    { id: "education", label: "Pendidikan", icon: GraduationCap, badge: initialEducations.length },
-    { id: "tech-stack", label: "Tech Stack", icon: Layers, badge: initialStacks.length },
   ];
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-base sm:text-lg font-bold">Dashboard Pengelola Portofolio</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+      <header className="sticky top-0 z-30 h-16 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="mx-auto flex h-full max-w-[100rem] items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="min-w-0">
+            <h1 className="text-sm font-bold tracking-tight sm:text-lg">Pengelola Portofolio</h1>
+            <p className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">
               Masuk sebagai <span className="font-semibold">{actor.email}</span> •{" "}
               {actor.totpEnabled ? "Verifikasi 2 Langkah Aktif" : "Verifikasi 2 Langkah Belum Aktif"}
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/"
               target="_blank"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              aria-label="Lihat Website"
+              className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold hover:bg-slate-100 dark:border-slate-800 dark:hover:bg-slate-800"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              Lihat Website
+              <span className="hidden sm:inline">Lihat Website</span>
             </Link>
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 hover:bg-rose-100 transition-colors cursor-pointer"
+              aria-label="Keluar"
+              className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
-              Keluar
+              <span className="hidden sm:inline">Keluar</span>
             </button>
           </div>
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        <div className="flex flex-wrap gap-2 mb-8">
+      <div className="mx-auto grid max-w-[100rem] items-start lg:grid-cols-[14rem_minmax(0,1fr)] lg:px-6">
+        <div className="sticky top-16 z-20 flex h-14 items-center border-b border-slate-200 bg-slate-50 px-4 sm:px-6 lg:hidden dark:border-slate-800 dark:bg-slate-950">
+          <div className="relative w-full">
+            <select aria-label="Bagian admin" value={activeTab} onChange={(event) => changeTab(event.target.value as TabId)}
+              className="w-full appearance-none rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-9 text-sm font-semibold dark:border-slate-800 dark:bg-slate-900">
+              {tabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+            </select>
+            <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+          </div>
+        </div>
+        <nav aria-label="Bagian admin" className="sticky top-16 hidden max-h-[calc(100dvh-4rem)] space-y-1 overflow-y-auto border-r border-slate-200 py-6 pr-4 lg:block dark:border-slate-800">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                type="button"
+                aria-current={active ? "page" : undefined}
+                onClick={() => changeTab(tab.id)}
+                className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg border-l-2 px-3 py-2 text-left text-sm font-semibold cursor-pointer ${
                   active
-                    ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"
-                    : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    ? "border-blue-600 bg-blue-50 text-blue-800 dark:bg-blue-950/60 dark:text-blue-200"
+                    : "border-transparent text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900"
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="size-4 shrink-0" />
                 <span>{tab.label}</span>
                 {tab.badge !== undefined && (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] ${
+                    className={`ml-auto rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${
                       active
-                        ? "bg-white/20 text-white"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                        ? "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                        : "bg-slate-200/80 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                     }`}
                   >
                     {tab.badge}
@@ -638,34 +729,16 @@ export default function AdminDashboardClient({
               </button>
             );
           })}
-        </div>
+        </nav>
+        <main className="min-w-0 space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:pl-6 lg:pr-0">
 
         {/* TAB: PAKET LAYANAN WHATSAPP */}
         {activeTab === "packages" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold flex items-center gap-2">
-                  {editingPkgId ? (
-                    <Pencil className="w-5 h-5 text-amber-500" />
-                  ) : (
-                    <Plus className="w-5 h-5 text-blue-600" />
-                  )}
-                  {editingPkgId ? "Edit Paket Layanan" : "Tambah Paket Layanan Baru"}
-                </h2>
-                {editingPkgId && (
-                  <button
-                    type="button"
-                    onClick={resetPackageForm}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    Batal Edit
-                  </button>
-                )}
-              </div>
-
-              <form onSubmit={handleSubmitPackage} className="space-y-3.5 text-sm">
+          contentEditor === "packages" ? (
+            <section className="space-y-4">
+              <AdminSectionHeader title={editingPkgId ? "Edit Paket Layanan" : "Tambah Paket Layanan"}
+                back={{ disabled: busy, onClick: () => { resetPackageForm(); closeContentEditor(); } }} />
+              <form onSubmit={handleSubmitPackage} className={`${adminCard} space-y-3.5 text-sm sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0 sm:[&>textarea]:col-span-2`}>
                 <input
                   required
                   placeholder="Nama Paket (misal: Sistem Informasi HRIS)"
@@ -753,12 +826,12 @@ export default function AdminDashboardClient({
                   onChange={(e) => setPkgWaTemplate(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 />
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
                   <input
                     placeholder="Label Unggulan (opsional: Paling Diminati)"
                     value={pkgBadge}
                     onChange={(e) => setPkgBadge(e.target.value)}
-                    className="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                    className="min-w-0 flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                   />
                   <label className="flex items-center gap-2 text-xs font-medium">
                     <input
@@ -769,10 +842,11 @@ export default function AdminDashboardClient({
                     Tandai Utama
                   </label>
                 </div>
-                <button
+                <div className="sticky bottom-0 flex justify-end border-t border-slate-200 bg-white py-3 sm:col-span-2 dark:border-slate-800 dark:bg-slate-900">
+                  <button
                   type="submit"
                   disabled={busy}
-                  className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                  className={adminPrimaryAction}
                 >
                   {busy ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -781,24 +855,30 @@ export default function AdminDashboardClient({
                   ) : (
                     "Tambah Paket Layanan"
                   )}
-                </button>
+                  </button>
+                </div>
               </form>
-            </div>
-
-            <div className="lg:col-span-7 space-y-4">
+            </section>
+          ) : (
+            <section className="space-y-4">
+              <AdminSectionHeader title="Paket Layanan" count={initialPackages.length}
+                add={{ label: "Tambah Paket", disabled: busy, onClick: () => {
+                  resetPackageForm();
+                  openContentEditor("packages");
+                } }} />
               {initialPackages.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 p-10 text-center text-sm text-slate-500">
-                  Belum ada paket layanan. Tambahkan paket pertama Anda lewat formulir di sebelah kiri.
+                <div className={`${adminCard} text-center text-sm text-slate-600 dark:text-slate-400`}>
+                  Belum ada paket layanan.
                 </div>
               ) : (
-                initialPackages.map((pkg) => (
+                <div className={adminCardGrid}>{initialPackages.map((pkg) => (
                   <div
                     key={pkg.id}
-                    className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex items-start justify-between gap-4"
+                    className={`${adminCard} flex flex-col gap-3`}
                   >
                     <div>
                       <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                        <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
                           {pkg.category}
                         </span>
                         {pkg.badgeText && (
@@ -815,18 +895,20 @@ export default function AdminDashboardClient({
                         {pkg.tagline}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="mt-auto flex items-center gap-1 border-t border-slate-100 pt-2 dark:border-slate-800">
                       <button
+                        disabled={busy}
                         onClick={() => startEditPackage(pkg)}
-                        className="p-2 rounded-xl text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 cursor-pointer"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950/50 cursor-pointer"
                         aria-label="Edit paket"
                         title="Edit paket"
                       >
                         <Pencil className="w-4 h-4" />
+                        Edit
                       </button>
                       <button
                         onClick={() => handleDeleteItem(`/api/admin/packages/${pkg.id}`, pkg.name)}
-                        className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
+                        className="ml-auto grid size-10 place-items-center rounded-lg text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50 cursor-pointer"
                         aria-label="Hapus paket"
                         title="Hapus paket"
                       >
@@ -834,104 +916,125 @@ export default function AdminDashboardClient({
                       </button>
                     </div>
                   </div>
-                ))
+                ))}</div>
               )}
-            </div>
-          </div>
+            </section>
+          )
         )}
 
         {/* TAB: PROYEK */}
         {activeTab === "projects" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold flex items-center gap-2">
-                  {editingProjId ? (
-                    <Pencil className="w-5 h-5 text-amber-500" />
-                  ) : (
-                    <Plus className="w-5 h-5 text-blue-600" />
-                  )}
-                  {editingProjId ? "Edit Proyek" : "Tambah Proyek Portofolio"}
-                </h2>
-                {editingProjId && (
-                  <button
-                    type="button"
-                    onClick={resetProjectForm}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    Batal Edit
-                  </button>
+          contentEditor === "projects" ? (
+            <section className="space-y-4">
+              <AdminSectionHeader title={editingProjId ? "Edit Proyek" : "Tambah Proyek"}
+                back={{ disabled: busy, onClick: () => { resetProjectForm(); closeContentEditor(); } }} />
+              <form
+                noValidate
+                onSubmit={handleSubmitProject}
+                onChange={(event) => {
+                  const field = event.target.getAttribute("name");
+                  if (isProjectField(field) && projectErrors[field]) {
+                    setProjectErrors((errors) => ({ ...errors, [field]: undefined }));
+                  }
+                }}
+                className={`${adminCard} space-y-4 text-sm`}
+              >
+                {Object.values(projectErrors).some(Boolean) && (
+                  <p role="alert" className="text-sm font-semibold text-rose-600 dark:text-rose-400">
+                    Periksa kolom yang ditandai.
+                  </p>
                 )}
-              </div>
-
-              <form onSubmit={handleSubmitProject} className="space-y-3.5 text-sm">
-                <input
+                <div className="grid items-start gap-5 md:grid-cols-2 md:divide-x md:divide-slate-200 dark:md:divide-slate-800">
+                  <div className="min-w-0 space-y-3.5 md:pr-5">
+                    <h3 className="text-sm font-bold">Informasi Proyek</h3>
+                    <ProjectTextField
+                  field="title"
                   required
-                  placeholder="Judul Proyek"
                   value={projTitle}
-                  onChange={(e) => setProjTitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  onChange={setProjTitle}
+                  error={projectErrors.title}
                 />
-                <div className="grid grid-cols-2 gap-3">
-                  <input
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <ProjectTextField
+                    field="category"
                     required
-                    placeholder="Kategori"
                     value={projCategory}
-                    onChange={(e) => setProjCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                    onChange={setProjCategory}
+                    error={projectErrors.category}
                   />
-                  <select
-                    value={projStatus}
-                    onChange={(e) =>
-                      setProjStatus(e.target.value as "PRODUCTION" | "IN_PROGRESS" | "CASE_STUDY")
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-                  >
-                    <option value="PRODUCTION">Selesai / Live</option>
-                    <option value="IN_PROGRESS">Dalam Pengembangan</option>
-                    <option value="CASE_STUDY">Studi Kasus</option>
-                  </select>
+                  <div className="min-w-0 space-y-1">
+                    <label htmlFor="project-status" className="block text-xs font-semibold">Status Proyek</label>
+                    <select
+                      id="project-status"
+                      name="status"
+                      value={projStatus}
+                      onChange={(e) =>
+                        setProjStatus(e.target.value as "PRODUCTION" | "IN_PROGRESS" | "CASE_STUDY")
+                      }
+                      aria-invalid={Boolean(projectErrors.status)}
+                      aria-describedby={projectErrors.status ? "project-status-error" : undefined}
+                      className={`w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border ${
+                        projectErrors.status ? "border-rose-500" : "border-slate-200 dark:border-slate-800"
+                      }`}
+                    >
+                      <option value="PRODUCTION">Selesai / Live</option>
+                      <option value="IN_PROGRESS">Dalam Pengembangan</option>
+                      <option value="CASE_STUDY">Studi Kasus</option>
+                    </select>
+                    {projectErrors.status && (
+                      <p id="project-status-error" className="text-xs text-rose-600 dark:text-rose-400">{projectErrors.status}</p>
+                    )}
+                  </div>
                 </div>
-                <textarea
+                <ProjectTextField
+                  field="summary"
                   required
                   rows={3}
                   placeholder="Ringkasan solusi & fitur utama..."
                   value={projSummary}
-                  onChange={(e) => setProjSummary(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  onChange={setProjSummary}
+                  error={projectErrors.summary}
                 />
-                <input
-                  placeholder="Hasil / Dampak Bisnis (misal: Mempercepat proses absensi 70%)"
+                <ProjectTextField
+                  field="impactMetric"
+                  placeholder="Misal: Mempercepat proses absensi 70%"
                   value={projImpact}
-                  onChange={(e) => setProjImpact(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  onChange={setProjImpact}
+                  error={projectErrors.impactMetric}
+                  characterLimit={PROJECT_IMPACT_MAX_LENGTH}
                 />
-                <input
+                  </div>
+                  <div className="min-w-0 space-y-3.5">
+                    <h3 className="text-sm font-bold">Teknologi &amp; Tautan</h3>
+                <ProjectTextField
+                  field="techStack"
                   required
-                  placeholder="Teknologi (pisahkan koma: Go, Next.js, PostgreSQL)"
+                  placeholder="Pisahkan dengan koma: Go, Next.js, PostgreSQL"
                   value={projTech}
-                  onChange={(e) => setProjTech(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  onChange={setProjTech}
+                  error={projectErrors.techStack}
                 />
-                <input
-                  placeholder="Link GitHub (https://github.com/...)"
+                <ProjectTextField
+                  field="githubUrl"
+                  placeholder="https://github.com/..."
                   value={projGithub}
-                  onChange={(e) => setProjGithub(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  onChange={setProjGithub}
+                  error={projectErrors.githubUrl}
                 />
-                <input
-                  placeholder="Link Demo Website (https://...)"
+                <ProjectTextField
+                  field="liveDemoUrl"
+                  placeholder="https://..."
                   value={projDemo}
-                  onChange={(e) => setProjDemo(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  onChange={setProjDemo}
+                  error={projectErrors.liveDemoUrl}
                 />
                 <div className="space-y-2">
-                  <input
-                    placeholder="Link Gambar Proyek (opsional, atau potong & unggah di bawah)"
+                  <ProjectTextField
+                    field="thumbnailUrl"
+                    placeholder="Opsional, atau potong & unggah di bawah"
                     value={projThumbnailUrl}
-                    onChange={(e) => setProjThumbnailUrl(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                    onChange={setProjThumbnailUrl}
+                    error={projectErrors.thumbnailUrl}
                   />
                   <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700">
                     <Upload className="w-3.5 h-3.5" />
@@ -944,49 +1047,63 @@ export default function AdminDashboardClient({
                         const f = e.target.files?.[0];
                         e.target.value = "";
                         if (f) {
-                          void openImageCropper(f, CROP_PRESETS.projectThumbnail, (url) =>
-                            setProjThumbnailUrl(url),
-                          );
+                          void openImageCropper(f, CROP_PRESETS.projectThumbnail, (url) => {
+                            setProjThumbnailUrl(url);
+                            setProjectErrors((errors) => ({ ...errors, thumbnailUrl: undefined }));
+                          });
                         }
                       }}
                     />
                   </label>
                 </div>
-                <button
+                  </div>
+                </div>
+                <div className="sticky bottom-0 flex justify-end border-t border-slate-200 bg-white py-3 dark:border-slate-800 dark:bg-slate-900">
+                  <button
                   type="submit"
                   disabled={busy}
-                  className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer"
+                  className={adminPrimaryAction}
                 >
-                  {editingProjId ? "Simpan Perubahan Proyek" : "Tambah Proyek"}
-                </button>
+                  {busy ? "Menyimpan..." : editingProjId ? "Simpan Perubahan Proyek" : "Simpan Proyek"}
+                  </button>
+                </div>
               </form>
-            </div>
-
-            <div className="lg:col-span-7 space-y-4">
+            </section>
+          ) : (
+            <section className="space-y-4">
+              <AdminSectionHeader title="Proyek" count={initialProjects.length}
+                add={{ label: "Tambah Proyek", disabled: busy, onClick: () => {
+                  resetProjectForm();
+                  openContentEditor("projects");
+                } }} />
+              {initialProjects.length === 0 && <p className={`${adminCard} text-sm text-slate-600 dark:text-slate-400`}>Belum ada proyek.</p>}
+              <div className={adminCardGrid}>
               {initialProjects.map((p) => (
                 <div
                   key={p.id}
-                  className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex items-start justify-between gap-4"
+                  className={`${adminCard} flex flex-col gap-3`}
                 >
                   <div>
                     <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">
                       {p.category} • {p.status === "PRODUCTION" ? "Selesai" : "Berjalan"}
                     </span>
                     <h3 className="text-base font-bold">{p.title}</h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{p.summary}</p>
+                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{p.summary}</p>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="mt-auto flex items-center gap-1 border-t border-slate-100 pt-2 dark:border-slate-800">
                     <button
+                      disabled={busy}
                       onClick={() => startEditProject(p)}
-                      className="p-2 rounded-xl text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 cursor-pointer"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950/50 cursor-pointer"
                       aria-label="Edit proyek"
                       title="Edit proyek"
                     >
                       <Pencil className="w-4 h-4" />
+                      Edit
                     </button>
                     <button
                       onClick={() => handleDeleteItem(`/api/admin/projects/${p.id}`, p.title)}
-                      className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
+                      className="ml-auto grid size-10 place-items-center rounded-lg text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50 cursor-pointer"
                       aria-label="Hapus proyek"
                       title="Hapus proyek"
                     >
@@ -995,19 +1112,18 @@ export default function AdminDashboardClient({
                   </div>
                 </div>
               ))}
-            </div>
-          </div>
+              </div>
+            </section>
+          )
         )}
 
         {/* TAB: SERTIFIKASI */}
         {activeTab === "certifications" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
-              <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
-                <Plus className="w-5 h-5 text-blue-600" />
-                Tambah Sertifikasi
-              </h2>
-              <form onSubmit={handleCreateCertification} className="space-y-3.5 text-sm">
+          contentEditor === "certifications" ? (
+            <section className="space-y-4">
+              <AdminSectionHeader title="Tambah Sertifikasi"
+                back={{ disabled: busy, onClick: () => { resetCertificationForm(); closeContentEditor(); } }} />
+              <form onSubmit={handleCreateCertification} className={`${adminCard} space-y-3.5 text-sm sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0`}>
                 <input
                   required
                   placeholder="Nama Sertifikasi"
@@ -1069,18 +1185,25 @@ export default function AdminDashboardClient({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer"
+                  className={`${adminPrimaryAction} sm:col-span-2 sm:justify-self-end`}
                 >
                   Simpan Sertifikasi
                 </button>
               </form>
-            </div>
-
-            <div className="lg:col-span-7 space-y-4">
+            </section>
+          ) : (
+            <section className="space-y-4">
+              <AdminSectionHeader title="Sertifikasi" count={initialCertifications.length}
+                add={{ label: "Tambah Sertifikasi", disabled: busy, onClick: () => {
+                  resetCertificationForm();
+                  openContentEditor("certifications");
+                } }} />
+              {initialCertifications.length === 0 && <p className={`${adminCard} text-sm text-slate-600 dark:text-slate-400`}>Belum ada sertifikasi.</p>}
+              <div className={adminCardGrid}>
               {initialCertifications.map((c) => (
                 <div
                   key={c.id}
-                  className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex items-start justify-between gap-4"
+                  className={`${adminCard} flex flex-col gap-3`}
                 >
                   <div>
                     <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
@@ -1093,20 +1216,22 @@ export default function AdminDashboardClient({
                     onClick={() =>
                       handleDeleteItem(`/api/admin/certifications/${c.id}`, c.title)
                     }
-                    className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
+                    className="mt-auto grid size-10 place-items-center self-end rounded-lg text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50 cursor-pointer"
                     aria-label="Hapus sertifikasi"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               ))}
-            </div>
-          </div>
+              </div>
+            </section>
+          )
         )}
 
         {/* TAB: PESAN MASUK */}
         {activeTab === "inquiries" && (
-          <div className="space-y-4">
+          <section className="space-y-4">
+            <AdminSectionHeader title="Pesan Masuk" count={initialInquiries.length} />
             {initialInquiries.length === 0 ? (
               <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-12 text-center text-sm text-slate-500">
                 Belum ada pesan masuk dari pengunjung.
@@ -1149,214 +1274,248 @@ export default function AdminDashboardClient({
                 </div>
               ))
             )}
-          </div>
+          </section>
         )}
 
         {/* TAB: PROFIL & NOMOR WHATSAPP */}
         {activeTab === "profile" && (
           <form
+            noValidate
             onSubmit={handleSaveProfile}
-            className="max-w-3xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-4 text-sm"
+            className="space-y-4 text-sm"
           >
-            <h2 className="text-lg font-bold mb-2">Pengaturan Profil &amp; WhatsApp</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold mb-1">Nama Lengkap</label>
-                <input
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-                />
+            <div className="sticky top-[7.5rem] z-10 space-y-2 border-b border-slate-200 bg-slate-50 py-3 lg:top-16 dark:border-slate-800 dark:bg-slate-950">
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="admin-section-heading" tabIndex={-1} className="text-lg font-bold tracking-tight sm:text-2xl">Pengaturan Profil</h2>
+                <button type="submit" disabled={busy} className={`${adminPrimaryAction} shrink-0 px-3`}>
+                  {busy ? "Menyimpan..." : "Simpan Profil"}
+                </button>
               </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">
-                  Nomor WhatsApp Tujuan (Format 628...)
-                </label>
-                <input
-                  placeholder="6281234567890"
-                  value={whatsappNumber}
-                  onChange={(e) => setWhatsappNumber(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-emerald-400/60 dark:border-emerald-700 font-mono"
-                />
-              </div>
+              {actor.role === "SUPER_ADMIN" && (
+                <nav aria-label="Bagian profil" className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-white p-1 sm:inline-grid dark:border-slate-800 dark:bg-slate-900">
+                  {profileSections.map(({ id, label }) => (
+                    <button key={id} type="button" aria-pressed={profileSection === id}
+                      aria-controls={`profile-panel-${id}`}
+                      onClick={() => {
+                        setProfileSection(id);
+                        window.scrollTo({ top: 0, behavior: "instant" });
+                      }}
+                      className={`min-h-9 rounded-md px-1.5 py-1.5 text-xs font-semibold sm:px-3 sm:text-sm cursor-pointer ${
+                        profileSection === id
+                          ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200"
+                          : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                      }`}>
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+              )}
             </div>
+            <div id="profile-panel-details" hidden={profileSection !== "details"} className={adminCard}>
+              <div className="grid min-w-0 gap-4 sm:grid-cols-2 [&_input]:scroll-mt-60 [&_textarea]:scroll-mt-60">
+                  <div>
+                    <label htmlFor="profile-fullName" className="block text-xs font-semibold mb-1">Nama Lengkap</label>
+                    <input
+                      required
+                      id="profile-fullName"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="profile-whatsappNumber" className="block text-xs font-semibold mb-1">
+                      Nomor WhatsApp Tujuan (Format 628...)
+                    </label>
+                    <input
+                      placeholder="6281234567890"
+                      id="profile-whatsappNumber"
+                      value={whatsappNumber}
+                      onChange={(e) => setWhatsappNumber(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-emerald-400/60 dark:border-emerald-700 font-mono"
+                    />
+                  </div>
 
-            <div>
-              <label className="block text-xs font-semibold mb-1">Jabatan / Keahlian Utama</label>
-              <input
-                required
-                value={headline}
-                onChange={(e) => setHeadline(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold mb-1">Slogan Singkat</label>
-              <input
-                required
-                value={subheadline}
-                onChange={(e) => setSubheadline(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold mb-1">Tentang Saya</label>
-              <textarea
-                required
-                rows={4}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-semibold mb-1">Lokasi</label>
-                <input
-                  required
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">Tahun Pengalaman</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={50}
-                  value={yearsExperience}
-                  onChange={(e) => setYearsExperience(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">Email Publik</label>
-                <input
-                  type="email"
-                  required
-                  value={emailPublic}
-                  onChange={(e) => setEmailPublic(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold mb-1">
-                  Foto Profil (Potong 1:1 untuk Kartu Lanyard)
-                </label>
-                <div className="flex gap-2">
+                <div>
+                  <label htmlFor="profile-headline" className="block text-xs font-semibold mb-1">Jabatan / Keahlian Utama</label>
                   <input
                     required
-                    value={avatarUrl}
-                    onChange={(e) => setAvatarUrl(e.target.value)}
-                    className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                    id="profile-headline"
+                    value={headline}
+                    onChange={(e) => setHeadline(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                   />
-                  <label
-                    className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
-                    title="Pilih & potong foto profil (1:1)"
-                  >
-                    <Upload className="w-4 h-4" />
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        e.target.value = "";
-                        if (f) {
-                          void openImageCropper(f, CROP_PRESETS.profileLanyard, (url) =>
-                            setAvatarUrl(url),
-                          );
-                        }
-                      }}
-                    />
-                  </label>
                 </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">File CV / Resume (PDF)</label>
-                <div className="flex gap-2">
+
+                <div>
+                  <label htmlFor="profile-subheadline" className="block text-xs font-semibold mb-1">Slogan Singkat</label>
                   <input
-                    placeholder="https://... atau unggah PDF"
-                    value={cvUrl}
-                    onChange={(e) => setCvUrl(e.target.value)}
-                    className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                    required
+                    id="profile-subheadline"
+                    value={subheadline}
+                    onChange={(e) => setSubheadline(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                   />
-                  <label className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer flex items-center">
-                    <Upload className="w-4 h-4" />
-                    <input
-                      type="file"
-                      accept="application/pdf"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) handleUploadFile(f, "documents", (url) => setCvUrl(url));
-                      }}
-                    />
-                  </label>
                 </div>
+
+                <div className="sm:col-span-2">
+                  <label htmlFor="profile-bio" className="block text-xs font-semibold mb-1">Tentang Saya</label>
+                  <textarea
+                    required
+                    rows={4}
+                    id="profile-bio"
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-3">
+                  <div>
+                    <label htmlFor="profile-location" className="block text-xs font-semibold mb-1">Lokasi</label>
+                    <input
+                      required
+                      id="profile-location"
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="profile-yearsExperience" className="block text-xs font-semibold mb-1">Tahun Pengalaman</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={50}
+                      id="profile-yearsExperience"
+                      value={yearsExperience}
+                      onChange={(e) => setYearsExperience(Number(e.target.value))}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="profile-emailPublic" className="block text-xs font-semibold mb-1">Email Publik</label>
+                    <input
+                      type="email"
+                      required
+                      id="profile-emailPublic"
+                      value={emailPublic}
+                      onChange={(e) => setEmailPublic(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="profile-avatarUrl" className="block text-xs font-semibold mb-1">
+                      Foto Profil (Potong 1:1 untuk Kartu Lanyard)
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        required
+                        id="profile-avatarUrl"
+                        value={avatarUrl}
+                        onChange={(e) => setAvatarUrl(e.target.value)}
+                        className="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                      />
+                      <label
+                        className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+                        title="Pilih & potong foto profil (1:1)"
+                      >
+                        <Upload className="w-4 h-4" />
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = "";
+                            if (f) {
+                              void openImageCropper(f, CROP_PRESETS.profileLanyard, (url) =>
+                                setAvatarUrl(url),
+                              );
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="profile-cvUrl" className="block text-xs font-semibold mb-1">File CV / Resume (PDF)</label>
+                    <div className="flex gap-2">
+                      <input
+                        placeholder="https://... atau unggah PDF"
+                        id="profile-cvUrl"
+                        value={cvUrl}
+                        onChange={(e) => setCvUrl(e.target.value)}
+                        className="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                      />
+                      <label className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer flex items-center">
+                        <Upload className="w-4 h-4" />
+                        <input
+                          type="file"
+                          accept="application/pdf"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleUploadFile(f, "documents", (url) => setCvUrl(url));
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label htmlFor="profile-whatsappGreeting" className="block text-xs font-semibold mb-1">Pesan Sapaan Umum WhatsApp</label>
+                  <input
+                    required
+                    id="profile-whatsappGreeting"
+                    value={whatsappGreeting}
+                    onChange={(e) => setWhatsappGreeting(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  />
+                </div>
+
+                <div className="hidden">
+                  <input
+                    value={availabilityText}
+                    onChange={(e) => setAvailabilityText(e.target.value)}
+                  />
+                  <input
+                    type="checkbox"
+                    checked={isAvailable}
+                    onChange={(e) => setIsAvailable(e.target.checked)}
+                  />
+                </div>
+
               </div>
             </div>
-
-            <div>
-              <label className="block text-xs font-semibold mb-1">Pesan Sapaan Umum WhatsApp</label>
-              <input
-                required
-                value={whatsappGreeting}
-                onChange={(e) => setWhatsappGreeting(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-              />
-            </div>
-
-            <div className="hidden">
-              <input
-                value={availabilityText}
-                onChange={(e) => setAvailabilityText(e.target.value)}
-              />
-              <input
-                type="checkbox"
-                checked={isAvailable}
-                onChange={(e) => setIsAvailable(e.target.checked)}
-              />
-            </div>
-
             {actor.role === "SUPER_ADMIN" && (
               <>
-                <SocialLinksEditor
-                  links={socialLinks}
-                  disabled={busy}
-                  onChange={(links) => {
-                    setSocialLinks(links);
-                    setSocialLinksDirty(true);
-                  }}
-                />
-                <ManagedDomainsEditor
-                  domains={managedDomains}
-                  disabled={busy}
-                  onChange={(domains) => {
-                    setManagedDomains(domains);
-                    setManagedDomainsDirty(true);
-                  }}
-                />
+                <div id="profile-panel-social" hidden={profileSection !== "social"}>
+                  <SocialLinksEditor
+                    links={socialLinks}
+                    disabled={busy}
+                    onChange={(links) => {
+                      setSocialLinks(links);
+                      setSocialLinksDirty(true);
+                    }}
+                  />
+                </div>
+                <div id="profile-panel-domains" hidden={profileSection !== "domains"}>
+                  <ManagedDomainsEditor
+                    domains={managedDomains}
+                    disabled={busy}
+                    onChange={(domains) => {
+                      setManagedDomains(domains);
+                      setManagedDomainsDirty(true);
+                    }}
+                  />
+                </div>
               </>
             )}
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={busy}
-                className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer"
-              >
-                {busy ? "Menyimpan..." : "Simpan Perubahan Profil"}
-              </button>
-            </div>
           </form>
         )}
 
@@ -1365,9 +1524,9 @@ export default function AdminDashboardClient({
 
         {/* TAB: KEAMANAN AKUN & VERIFIKASI 2 LANGKAH */}
         {activeTab === "security" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-              <h2 className="text-lg font-bold">Verifikasi 2 Langkah</h2>
+          <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
+            <div className={`${adminCard} space-y-4 xl:col-span-5`}>
+              <h2 id="admin-section-heading" tabIndex={-1} className="text-lg font-bold">Verifikasi 2 Langkah</h2>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Status saat ini:{" "}
                 <strong
@@ -1437,7 +1596,7 @@ export default function AdminDashboardClient({
                     {issuedRecoveryCodes.map((rc) => (
                       <div
                         key={rc}
-                        className="px-2.5 py-1.5 rounded bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-center"
+                        className="break-all px-2.5 py-1.5 rounded bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-center"
                       >
                         {rc}
                       </div>
@@ -1447,7 +1606,7 @@ export default function AdminDashboardClient({
               )}
             </div>
 
-            <div className="lg:col-span-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
+            <div className={`${adminCard} xl:col-span-7`}>
               <h2 className="text-lg font-bold mb-4">Riwayat Aktivitas Keamanan</h2>
               <div className="space-y-2.5 max-h-120 overflow-y-auto pr-1">
                 {initialAuditLogs.map((log) => (
@@ -1468,8 +1627,9 @@ export default function AdminDashboardClient({
                 ))}
               </div>
             </div>
-          </div>
+          </section>
         )}
+        </main>
       </div>
       {cropState && (
         <ImageCropperModal

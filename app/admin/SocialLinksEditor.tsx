@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import type { SocialLinkItem } from "@/src/db/schema";
+import { adminCard, adminCardGrid } from "./AdminSectionHeader";
 
 const platforms = [
   { value: "github", label: "GitHub" },
@@ -33,13 +34,31 @@ export function SocialLinksEditor({ links, disabled, onChange }: SocialLinksEdit
   }
 
   return (
-    <fieldset disabled={disabled} className="space-y-3 border-t border-slate-200 dark:border-slate-800 pt-4">
-      <h3 className="text-base font-bold">Tautan Sosial</h3>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
-        Tautan tampil di bagian Kontak sesuai urutan di bawah. Gunakan mailto: untuk tautan email.
-      </p>
+    <fieldset disabled={disabled} className="min-w-0 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-base font-bold">Tautan Sosial</h3>
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+            Tautan mengikuti urutan di bawah. Gunakan mailto: untuk tautan email.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={links.length >= 12}
+          onClick={() => {
+            const key = crypto.randomUUID();
+            onChange([...links, { key, platform: "github", label: "", url: "" }]);
+            requestAnimationFrame(() => document.getElementById(`social-label-${key}`)?.focus());
+          }}
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          <Plus className="size-4" /> Tambah Tautan
+        </button>
+      </div>
+      {links.length === 0 && <p className={`${adminCard} text-sm text-slate-600 dark:text-slate-400`}>Belum ada tautan sosial.</p>}
+      <div className={adminCardGrid}>
       {links.map((link, index) => (
-        <div key={link.key} className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 p-3">
+        <div key={link.key} className={`${adminCard} space-y-3`}>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-xs font-semibold">
               Platform
@@ -52,7 +71,7 @@ export function SocialLinksEditor({ links, disabled, onChange }: SocialLinksEdit
             </label>
             <label className="block text-xs font-semibold">
               Label tombol
-              <input className={`mt-1 ${inputClass}`} maxLength={60} value={link.label}
+              <input id={`social-label-${link.key}`} className={`mt-1 scroll-mt-60 ${inputClass}`} maxLength={60} value={link.label}
                 onChange={(event) => updateLink(link.key, { label: event.target.value })} />
             </label>
           </div>
@@ -79,14 +98,7 @@ export function SocialLinksEditor({ links, disabled, onChange }: SocialLinksEdit
           </div>
         </div>
       ))}
-      <button
-        type="button"
-        disabled={links.length >= 12}
-        onClick={() => onChange([...links, { key: crypto.randomUUID(), platform: "github", label: "", url: "" }])}
-        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer disabled:opacity-50"
-      >
-        <Plus className="size-4" /> Tambah Tautan
-      </button>
+      </div>
     </fieldset>
   );
 }

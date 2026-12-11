@@ -85,7 +85,11 @@ export function verifyMutationOrigin(req: NextRequest | Request): boolean {
 export async function parseStrictJson<TSchema extends z.ZodType>(
   req: NextRequest | Request,
   schema: TSchema,
-  options?: { maxBytes?: number; requestId?: string },
+  options?: {
+    maxBytes?: number;
+    requestId?: string;
+    onValidationError?: (error: z.ZodError, input: unknown, requestId: string) => NextResponse;
+  },
 ): Promise<
   | { ok: true; data: z.infer<TSchema>; requestId: string }
   | { ok: false; response: NextResponse }
@@ -178,6 +182,9 @@ export async function parseStrictJson<TSchema extends z.ZodType>(
 
   const validated = schema.safeParse(parsedRaw);
   if (!validated.success) {
+    if (options?.onValidationError) {
+      return { ok: false, response: options.onValidationError(validated.error, parsedRaw, requestId) };
+    }
     const firstIssue = validated.error.issues[0];
     const fieldPath = firstIssue?.path?.join(".") || "input";
     return {

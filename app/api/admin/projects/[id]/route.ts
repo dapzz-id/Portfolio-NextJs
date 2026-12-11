@@ -12,6 +12,7 @@ import {
   verifyMutationOrigin,
 } from "@/src/lib/security/request-guard";
 import { projectInputSchema, uuidParamSchema } from "@/src/lib/validations";
+import { projectValidationResponse } from "../validation";
 
 export async function PUT(
   req: NextRequest,
@@ -35,7 +36,9 @@ export async function PUT(
     return safeErrorResponse("ID proyek tidak valid.", 400, requestId);
   }
 
-  const parsed = await parseStrictJson(req, projectInputSchema, { maxBytes: 16_384, requestId });
+  const parsed = await parseStrictJson(req, projectInputSchema, {
+    maxBytes: 16_384, requestId, onValidationError: projectValidationResponse,
+  });
   if (!parsed.ok) {
     return parsed.response;
   }
