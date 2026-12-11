@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useEffect, useId, useRef, useState, useCallback } from "react";
 import { X, ZoomIn, ZoomOut, RotateCcw, Crop, Move, Loader2 } from "lucide-react";
 
 export interface CropPreset {
@@ -33,6 +33,13 @@ export const CROP_PRESETS = {
     outputWidth: 1600,
     outputHeight: 900,
   },
+  socialShare: {
+    title: "Potong Gambar untuk Dibagikan",
+    subtitle: "Atur posisi gambar untuk pratinjau tautan.",
+    aspectRatio: 1200 / 630,
+    outputWidth: 1200,
+    outputHeight: 630,
+  },
 } satisfies Record<string, CropPreset>;
 
 interface ImageCropperModalProps {
@@ -48,25 +55,51 @@ export default function ImageCropperModal({
   onCancel,
   onConfirm,
 }: ImageCropperModalProps) {
-  const imageUrl = useMemo(() => URL.createObjectURL(file), [file]);
   const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const titleId = useId();
 
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const dragStartRef = useRef<{ x: number; y: number; origX: number; origY: number } | null>(null);
 
   // Frame size in CSS pixels matching target aspect ratio
-  const frameWidth = preset.aspectRatio === 1 ? 300 : 384;
-  const frameHeight = Math.round(frameWidth / preset.aspectRatio);
+  const maxFrameWidth = preset.aspectRatio === 1 ? 300 : 384;
+  const [frameWidth, setFrameWidth] = useState(maxFrameWidth);
+  const frameHeight = frameWidth / preset.aspectRatio;
 
   useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    let lastWidth = maxFrameWidth;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.min(maxFrameWidth, entry.contentRect.width);
+      if (width <= 0 || width === lastWidth) return;
+      const ratio = width / lastWidth;
+      lastWidth = width;
+      setFrameWidth(width);
+      setOffset((position) => ({ x: position.x * ratio, y: position.y * ratio }));
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [maxFrameWidth]);
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!img) return;
+
+    const imageUrl = URL.createObjectURL(file);
+    img.src = imageUrl;
     return () => {
+      img.removeAttribute("src");
       URL.revokeObjectURL(imageUrl);
     };
-  }, [imageUrl]);
+  }, [file]);
 
   const baseScale = naturalSize
     ? Math.max(frameWidth / naturalSize.w, frameHeight / naturalSize.h)
@@ -172,13 +205,16 @@ export default function ImageCropperModal({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-5"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="max-h-full w-full max-w-lg overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-2xl space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h3 id={titleId} className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Crop className="w-5 h-5 text-blue-600" />
               {preset.title}
             </h3>
@@ -195,7 +231,7 @@ export default function ImageCropperModal({
         </div>
 
         {/* Interactive Crop Viewport */}
-        <div className="flex flex-col items-center">
+        <div ref={viewportRef} className="flex min-w-0 flex-col items-center">
           <div
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -207,34 +243,33 @@ export default function ImageCropperModal({
               maxWidth: "100%",
               touchAction: "none",
             }}
-            className={`relative overflow-hidden rounded-2xl bg-slate-950 border-2 border-blue-500 shadow-inner select-none ${
+            className={`relative overflow-hidden rounded-2xl bg-slate-950 ring-2 ring-inset ring-blue-500 select-none ${
               isDragging ? "cursor-grabbing" : "cursor-grab"
             }`}
           >
-            {imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                ref={imgRef}
-                src={imageUrl}
-                alt="Pratinjau potong gambar"
-                draggable={false}
-                onLoad={(e) => {
-                  const target = e.currentTarget;
-                  setNaturalSize({ w: target.naturalWidth, h: target.naturalHeight });
-                  setZoom(1);
-                  setOffset({ x: 0, y: 0 });
-                }}
-                style={{
-                  width: dispW,
-                  height: dispH,
-                  maxWidth: "none",
-                  position: "absolute",
-                  left: (frameWidth - dispW) / 2 + offset.x,
-                  top: (frameHeight - dispH) / 2 + offset.y,
-                }}
-                className="pointer-events-none select-none"
-              />
-            )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              ref={imgRef}
+              alt="Pratinjau potong gambar"
+              draggable={false}
+              onError={() => setLoadFailed(true)}
+              onLoad={(e) => {
+                const target = e.currentTarget;
+                setNaturalSize({ w: target.naturalWidth, h: target.naturalHeight });
+                setLoadFailed(false);
+                setZoom(1);
+                setOffset({ x: 0, y: 0 });
+              }}
+              style={{
+                width: dispW,
+                height: dispH,
+                maxWidth: "none",
+                position: "absolute",
+                left: (frameWidth - dispW) / 2 + offset.x,
+                top: (frameHeight - dispH) / 2 + offset.y,
+              }}
+              className="pointer-events-none select-none"
+            />
 
             {/* Rule-of-thirds visual grid */}
             <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
@@ -243,6 +278,12 @@ export default function ImageCropperModal({
               ))}
             </div>
           </div>
+
+          {loadFailed && (
+            <p role="alert" className="mt-2 text-sm text-rose-700 dark:text-rose-400">
+              Gambar tidak bisa dibuka. Coba pilih file JPG, PNG, atau WebP lain.
+            </p>
+          )}
 
           <p className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
             <Move className="w-3.5 h-3.5" />
@@ -266,6 +307,7 @@ export default function ImageCropperModal({
 
           <input
             type="range"
+            aria-label="Perbesaran gambar"
             min={1}
             max={3}
             step={0.02}

@@ -1,9 +1,9 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/src/db";
-import { servicePackages, serviceSeoSettings } from "@/src/db/schema";
+import { servicePackages, serviceSeoSettings, uploadedAssets } from "@/src/db/schema";
 import { SERVICE_SEO_CACHE_TAG } from "@/src/db/service-seo";
 import { canAccessOwnedResource, getVerifiedSessionContext } from "@/src/lib/security/auth";
 import { getOrCreateRequestId, getTrustedClientIp, logSecurityEvent } from "@/src/lib/security/logger";
@@ -67,6 +67,27 @@ export async function PUT(req: NextRequest) {
         return safeErrorResponse("Anda tidak memiliki akses untuk mengubah SEO paket ini.", 403, requestId);
       }
       path = `/layanan/${pkg.slug}`;
+    }
+
+    if (imageUrl) {
+      const [existing] = await db.select({ imageUrl: serviceSeoSettings.imageUrl })
+        .from(serviceSeoSettings)
+        .where(packageId === null ? isNull(serviceSeoSettings.packageId) : eq(serviceSeoSettings.packageId, packageId))
+        .limit(1);
+
+      if (imageUrl !== existing?.imageUrl) {
+        const [asset] = await db.select({
+          isPrivate: uploadedAssets.isPrivate,
+          mimeType: uploadedAssets.mimeType,
+          objectKey: uploadedAssets.objectKey,
+          ownerId: uploadedAssets.ownerId,
+        }).from(uploadedAssets).where(eq(uploadedAssets.publicUrl, imageUrl)).limit(1);
+
+        if (!asset || asset.isPrivate || !asset.mimeType.startsWith("image/") ||
+            !asset.objectKey.startsWith("public/images/") || !canAccessOwnedResource(actor, asset.ownerId)) {
+          return safeErrorResponse("Pilih dan unggah gambar ke Cloudflare R2 dari formulir SEO.", 422, requestId);
+        }
+      }
     }
 
     const changes = {

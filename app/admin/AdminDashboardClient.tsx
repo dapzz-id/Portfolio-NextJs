@@ -160,6 +160,7 @@ export default function AdminDashboardClient({
     file: File;
     preset: CropPreset;
     onComplete: (url: string) => void;
+    requirePublicUrl: boolean;
   } | null>(null);
 
   // Certification Add form
@@ -282,6 +283,7 @@ export default function AdminDashboardClient({
     file: File,
     preset: CropPreset,
     onComplete: (url: string) => void,
+    requirePublicUrl = false,
   ) => {
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       await showErrorAlert("Format Tidak Didukung", "Gunakan gambar berformat JPG, PNG, atau WebP.");
@@ -291,13 +293,14 @@ export default function AdminDashboardClient({
       await showErrorAlert("Ukuran Terlalu Besar", "Ukuran gambar maksimal 10 MB sebelum dipotong.");
       return;
     }
-    setCropState({ file, preset, onComplete });
+    setCropState({ file, preset, onComplete, requirePublicUrl });
   };
 
   const handleUploadFile = async (
     file: File,
     folder: "images" | "documents",
     onUrl: (url: string) => void,
+    requirePublicUrl = false,
   ) => {
     setBusy(true);
     try {
@@ -319,6 +322,8 @@ export default function AdminDashboardClient({
       if (data.asset.publicUrl) {
         onUrl(data.asset.publicUrl);
         await showSuccessAlert("Upload Berhasil", "File berhasil diunggah dan siap disimpan.");
+      } else if (requirePublicUrl) {
+        await showErrorAlert("Gambar Belum Bisa Dipakai", "Cloudflare R2 belum mengembalikan URL publik untuk gambar ini.");
       } else {
         await showSuccessAlert("File Tersimpan", "File berhasil diunggah ke penyimpanan cloud.");
       }
@@ -760,6 +765,8 @@ export default function AdminDashboardClient({
               canonical={new URL(seoPath, siteUrl).href}
               defaults={seoPackage ? getPackageSeoDefaults(seoPackage) : serviceLandingSeo}
               initialSettings={initialServiceSeo.find((settings) => settings.packageId === seoTarget.packageId) ?? null}
+              imageBusy={busy || cropState !== null}
+              onPickImage={(file, onUploaded) => void openImageCropper(file, CROP_PRESETS.socialShare, onUploaded, true)}
               onClose={() => {
                 setSeoTarget(null);
                 goToSectionHeading();
@@ -1681,9 +1688,9 @@ export default function AdminDashboardClient({
           preset={cropState.preset}
           onCancel={() => setCropState(null)}
           onConfirm={(croppedFile) => {
-            const callback = cropState.onComplete;
+            const { onComplete, requirePublicUrl } = cropState;
             setCropState(null);
-            void handleUploadFile(croppedFile, "images", callback);
+            void handleUploadFile(croppedFile, "images", onComplete, requirePublicUrl);
           }}
         />
       )}

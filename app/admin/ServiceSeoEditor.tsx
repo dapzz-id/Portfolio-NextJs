@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, ImagePlus, Trash2 } from "lucide-react";
 import { serviceSeoLimits, type ServiceSeoOverrides } from "@/src/lib/service-seo";
 import { AdminSectionHeader, adminCard, adminPrimaryAction } from "./AdminSectionHeader";
 
@@ -13,16 +13,19 @@ interface ServiceSeoEditorProps {
   canonical: string;
   defaults: { title: string; description: string };
   initialSettings: ServiceSeoOverrides | null;
+  imageBusy: boolean;
+  onPickImage: (file: File, onUploaded: (url: string) => void) => void;
   onClose: () => void;
 }
 
 const fields = [
   { name: "title", label: "Judul SEO" },
   { name: "description", label: "Deskripsi meta" },
-  { name: "imageUrl", label: "URL gambar saat dibagikan" },
 ] as const;
 
-export function ServiceSeoEditor({ packageId, label, path, canonical, defaults, initialSettings, onClose }: ServiceSeoEditorProps) {
+export function ServiceSeoEditor({
+  packageId, label, path, canonical, defaults, initialSettings, imageBusy, onPickImage, onClose,
+}: ServiceSeoEditorProps) {
   const router = useRouter();
   const [draft, setDraft] = useState({
     title: initialSettings?.title ?? "",
@@ -35,7 +38,7 @@ export function ServiceSeoEditor({ packageId, label, path, canonical, defaults, 
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || exceedsLimit) return;
+    if (busy || imageBusy || exceedsLimit) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -60,10 +63,10 @@ export function ServiceSeoEditor({ packageId, label, path, canonical, defaults, 
 
   return (
     <section className="space-y-4">
-      <AdminSectionHeader title={`SEO Settings · ${label}`} back={{ onClick: onClose, disabled: busy }} />
+      <AdminSectionHeader title={`SEO Settings · ${label}`} back={{ onClick: onClose, disabled: busy || imageBusy }} />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <form onSubmit={save} className={adminCard}>
-          <fieldset disabled={busy} className="min-w-0 space-y-4">
+          <fieldset disabled={busy || imageBusy} className="min-w-0 space-y-4">
             <p className="text-sm text-slate-600 dark:text-slate-400">
               Kosongkan kolom untuk memakai pengaturan bawaan. Judul dan deskripsi ini juga digunakan saat tautan dibagikan.
             </p>
@@ -76,7 +79,7 @@ export function ServiceSeoEditor({ packageId, label, path, canonical, defaults, 
                 id,
                 name,
                 value: draft[name],
-                placeholder: name === "imageUrl" ? "https://... atau /gambar.jpg" : defaults[name],
+                placeholder: defaults[name],
                 "aria-invalid": over,
                 "aria-describedby": `${id}-count`,
                 onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -101,13 +104,52 @@ export function ServiceSeoEditor({ packageId, label, path, canonical, defaults, 
                 </div>
               );
             })}
+            <div className="space-y-2">
+              <p className="text-sm font-semibold">Gambar saat dibagikan</p>
+              {draft.imageUrl ? (
+                <ShareImagePreview key={draft.imageUrl} url={draft.imageUrl} />
+              ) : (
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  Menggunakan gambar bawaan. Pilih JPG, PNG, atau WebP untuk menggantinya.
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-semibold hover:bg-slate-50 focus-within:outline-2 focus-within:outline-blue-600 dark:border-slate-700 dark:hover:bg-slate-800">
+                  <ImagePlus className="size-4" aria-hidden="true" />
+                  {imageBusy ? "Memproses gambar..." : draft.imageUrl ? "Ganti dan potong gambar" : "Pilih dan potong gambar"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (!file) return;
+                      onPickImage(file, (url) => {
+                        setDraft((previous) => ({ ...previous, imageUrl: url }));
+                        setMessage(null);
+                      });
+                    }}
+                  />
+                </label>
+                {draft.imageUrl && (
+                  <button type="button" className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                    onClick={() => {
+                      setDraft((previous) => ({ ...previous, imageUrl: "" }));
+                      setMessage(null);
+                    }}>
+                    <Trash2 className="size-4" aria-hidden="true" /> Gunakan gambar bawaan
+                  </button>
+                )}
+              </div>
+            </div>
             {message && (
               <p role={message.error ? "alert" : "status"} className={`text-sm ${
                 message.error ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400"
               }`}>{message.text}</p>
             )}
             <div className="flex justify-end border-t border-slate-200 pt-3 dark:border-slate-800">
-              <button type="submit" disabled={busy || exceedsLimit} className={adminPrimaryAction}>
+              <button type="submit" disabled={busy || imageBusy || exceedsLimit} className={adminPrimaryAction}>
                 {busy ? "Menyimpan..." : "Simpan SEO"}
               </button>
             </div>
@@ -129,5 +171,19 @@ export function ServiceSeoEditor({ packageId, label, path, canonical, defaults, 
         </aside>
       </div>
     </section>
+  );
+}
+
+function ShareImagePreview({ url }: { url: string }) {
+  const [unavailable, setUnavailable] = useState(false);
+
+  if (unavailable) {
+    return <p className="text-xs text-slate-600 dark:text-slate-400">Gambar sudah dipilih. Pratinjau belum bisa ditampilkan.</p>;
+  }
+
+  return (
+    /* eslint-disable-next-line @next/next/no-img-element -- R2 images are already optimized on upload. */
+    <img src={url} alt="Pratinjau gambar saat dibagikan" onError={() => setUnavailable(true)}
+      className="aspect-[40/21] w-full max-w-xs rounded-lg border border-slate-200 bg-slate-50 object-contain dark:border-slate-800 dark:bg-slate-950" />
   );
 }
