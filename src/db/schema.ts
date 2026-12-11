@@ -9,9 +9,11 @@ import {
   timestamp,
   jsonb,
   index,
+  unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { stackBadgeTones } from "@/src/lib/stack-options";
+import { serviceSeoLimits } from "@/src/lib/service-seo";
 
 export const userRoleEnum = pgEnum("user_role", ["SUPER_ADMIN", "EDITOR"]);
 
@@ -156,6 +158,19 @@ export const servicePackages = pgTable(
     uniqueIndex("service_packages_slug_unique_idx").on(table.slug),
     index("service_packages_published_sort_idx").on(table.isPublished, table.sortOrder),
   ],
+);
+
+export const serviceSeoSettings = pgTable(
+  "service_seo_settings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    packageId: uuid("package_id").references(() => servicePackages.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: serviceSeoLimits.title }),
+    description: varchar("description", { length: serviceSeoLimits.description }),
+    imageUrl: varchar("image_url", { length: serviceSeoLimits.imageUrl }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [unique("service_seo_settings_package_unique").on(table.packageId).nullsNotDistinct()],
 );
 
 export const projects = pgTable(

@@ -17,34 +17,26 @@ import Packages from "@/app/components/Packages";
 import Footer from "@/app/components/Footer";
 import { getPublicPortfolioData } from "@/src/db/queries";
 import { getCanonicalSiteUrl, serializeSafeJsonLd } from "@/src/lib/seo";
+import { getServiceSeoSettings } from "@/src/db/service-seo";
+import { buildServiceMetadata, serviceLandingSeo } from "@/src/lib/service-seo";
 
 const siteUrl = getCanonicalSiteUrl();
 
-export const metadata: Metadata = {
-  title: "Jasa Pembuatan Web App Custom, Sistem Informasi & ERP",
-  description:
-    "Layanan profesional pembuatan aplikasi web custom, sistem informasi perusahaan/sekolah, LMS, presensi cerdas, dan ERP multi-peran siap pakai. Konsultasi gratis langsung via WhatsApp.",
-  keywords: [
-    "Jasa Pembuatan Web App Custom",
-    "Jasa Pembuatan Sistem Informasi",
-    "Jasa Pembuatan ERP Indonesia",
-    "Jasa Pembuatan Aplikasi Sekolah",
-    "Jasa Pembuatan Aplikasi HRIS",
-    "Jasa Pembuatan Aplikasi Perusahaan",
-    "Developer Full-Stack Indonesia",
-  ],
-  alternates: {
-    canonical: "/layanan",
-  },
-  openGraph: {
-    title: "Jasa Pembuatan Web App Custom, Sistem Informasi & ERP | Kadavi Raditya Alvino",
-    description:
-      "Pilih paket pembuatan aplikasi web & sistem informasi sesuai kebutuhan bisnis Anda. Transparan, aman, dan konsultasi gratis via WhatsApp.",
-    url: `${siteUrl}/layanan`,
-    type: "website",
-    locale: "id_ID",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getServiceSeoSettings(null);
+  return {
+    ...buildServiceMetadata("/layanan", serviceLandingSeo, settings),
+    keywords: [
+      "Jasa Pembuatan Web App Custom",
+      "Jasa Pembuatan Sistem Informasi",
+      "Jasa Pembuatan ERP Indonesia",
+      "Jasa Pembuatan Aplikasi Sekolah",
+      "Jasa Pembuatan Aplikasi HRIS",
+      "Jasa Pembuatan Aplikasi Perusahaan",
+      "Developer Full-Stack Indonesia",
+    ],
+  };
+}
 
 const SERVICE_FAQS = [
   {

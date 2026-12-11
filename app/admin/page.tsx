@@ -8,10 +8,12 @@ import {
   projects,
   securityAuditLogs,
   servicePackages,
+  serviceSeoSettings,
   siteProfiles,
   techStacks,
 } from "@/src/db/schema";
 import { getVerifiedSessionContext } from "@/src/lib/security/auth";
+import { getCanonicalSiteUrl } from "@/src/lib/seo";
 import AdminDashboardClient from "./AdminDashboardClient";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +26,7 @@ export default async function AdminPage() {
   }
 
   const db = getDb();
-  const [profileRows, packageRows, projectRows, certRows, inquiryRows, auditRows, educationRows, stackRows] =
+  const [profileRows, packageRows, projectRows, certRows, inquiryRows, auditRows, educationRows, stackRows, seoRows] =
     await Promise.all([
       db
         .select()
@@ -58,6 +60,12 @@ export default async function AdminPage() {
         .limit(25),
       db.select().from(educations).orderBy(asc(educations.sortOrder)),
       db.select().from(techStacks).orderBy(asc(techStacks.sortOrder)),
+      db.select({
+        packageId: serviceSeoSettings.packageId,
+        title: serviceSeoSettings.title,
+        description: serviceSeoSettings.description,
+        imageUrl: serviceSeoSettings.imageUrl,
+      }).from(serviceSeoSettings),
     ]);
 
   return (
@@ -71,6 +79,8 @@ export default async function AdminPage() {
       initialAuditLogs={auditRows}
       initialEducations={educationRows}
       initialStacks={stackRows}
+      initialServiceSeo={seoRows}
+      siteUrl={getCanonicalSiteUrl()}
     />
   );
 }

@@ -7,6 +7,8 @@ import Navbar from "@/app/components/Navbar";
 import Footer from "@/app/components/Footer";
 import { getPublicPortfolioData, getPublishedPackageBySlug } from "@/src/db/queries";
 import { getCanonicalSiteUrl, serializeSafeJsonLd } from "@/src/lib/seo";
+import { getServiceSeoSettings } from "@/src/db/service-seo";
+import { buildServiceMetadata, getPackageSeoDefaults } from "@/src/lib/service-seo";
 
 const siteUrl = getCanonicalSiteUrl();
 
@@ -25,20 +27,8 @@ export async function generateMetadata({
     };
   }
 
-  return {
-    title: `${pkg.name} — ${pkg.category}`,
-    description: `${pkg.tagline} ${pkg.priceLabel}, estimasi ${pkg.estimatedDuration}. Konsultasi langsung via WhatsApp.`,
-    alternates: {
-      canonical: `/layanan/${pkg.slug}`,
-    },
-    openGraph: {
-      title: `${pkg.name} | Layanan ${pkg.category}`,
-      description: pkg.tagline,
-      url: `${siteUrl}/layanan/${pkg.slug}`,
-      type: "website",
-      locale: "id_ID",
-    },
-  };
+  const settings = await getServiceSeoSettings(pkg.id);
+  return buildServiceMetadata(`/layanan/${pkg.slug}`, getPackageSeoDefaults(pkg), settings);
 }
 
 export default async function PackageDetailSeoPage({

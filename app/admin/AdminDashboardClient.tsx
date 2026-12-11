@@ -20,6 +20,7 @@ import {
   Upload,
   Loader2,
   ChevronDown,
+  Search,
 } from "lucide-react";
 import { showConfirmDelete, showErrorAlert, showSuccessAlert } from "@/app/lib/swal";
 import ImageCropperModal, {
@@ -44,6 +45,8 @@ import { ProjectTextField } from "./ProjectTextField";
 import { describeProjectValidation, isProjectField, type ProjectFieldErrors } from "@/src/lib/project-validation";
 import { PROJECT_IMPACT_MAX_LENGTH, projectInputSchema } from "@/src/lib/validations";
 import { AdminSectionHeader, adminCard, adminCardGrid, adminPrimaryAction } from "./AdminSectionHeader";
+import { ServiceSeoEditor } from "./ServiceSeoEditor";
+import { getPackageSeoDefaults, serviceLandingSeo, type ServiceSeoOverrides } from "@/src/lib/service-seo";
 
 type TabId = "packages" | "projects" | "certifications" | "inquiries" | "profile" | "security"
   | "education" | "tech-stack";
@@ -66,6 +69,8 @@ interface AdminDashboardClientProps {
   initialAuditLogs: (typeof securityAuditLogs.$inferSelect)[];
   initialEducations: (typeof educations.$inferSelect)[];
   initialStacks: (typeof techStacks.$inferSelect)[];
+  initialServiceSeo: (ServiceSeoOverrides & { packageId: string | null })[];
+  siteUrl: string;
 }
 
 export default function AdminDashboardClient({
@@ -78,10 +83,13 @@ export default function AdminDashboardClient({
   initialAuditLogs,
   initialEducations,
   initialStacks,
+  initialServiceSeo,
+  siteUrl,
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("packages");
   const [contentEditor, setContentEditor] = useState<ContentTab | null>(null);
+  const [seoTarget, setSeoTarget] = useState<{ packageId: string | null } | null>(null);
   const [profileSection, setProfileSection] = useState<ProfileSection>("details");
   const [socialLinks, setSocialLinks] = useState<SocialLinkDraft[]>(() =>
     (initialProfile?.socialLinks ?? []).map((link, index) => ({ ...link, key: String(index) })),
@@ -170,6 +178,11 @@ export default function AdminDashboardClient({
   const goToSectionHeading = () => {
     window.scrollTo({ top: 0, behavior: "instant" });
     requestAnimationFrame(() => document.getElementById("admin-section-heading")?.focus({ preventScroll: true }));
+  };
+
+  const openSeoEditor = (packageId: string | null) => {
+    setSeoTarget({ packageId });
+    goToSectionHeading();
   };
 
   const changeTab = (tab: TabId) => {
@@ -641,6 +654,10 @@ export default function AdminDashboardClient({
   };
 
   const unreadCount = initialInquiries.filter((i) => !i.isRead).length;
+  const seoPackage = seoTarget?.packageId
+    ? initialPackages.find((pkg) => pkg.id === seoTarget.packageId)
+    : undefined;
+  const seoPath = seoPackage ? `/layanan/${seoPackage.slug}` : "/layanan";
 
   const tabs: { id: TabId; label: string; icon: typeof Package; badge?: number }[] = [
     { id: "packages", label: "Paket Layanan", icon: Package, badge: initialPackages.length },
@@ -734,7 +751,21 @@ export default function AdminDashboardClient({
 
         {/* TAB: PAKET LAYANAN WHATSAPP */}
         {activeTab === "packages" && (
-          contentEditor === "packages" ? (
+          seoTarget && (seoTarget.packageId === null || seoPackage) ? (
+            <ServiceSeoEditor
+              key={seoTarget.packageId ?? "landing"}
+              packageId={seoTarget.packageId}
+              label={seoPackage?.name ?? "Halaman Layanan"}
+              path={seoPath}
+              canonical={new URL(seoPath, siteUrl).href}
+              defaults={seoPackage ? getPackageSeoDefaults(seoPackage) : serviceLandingSeo}
+              initialSettings={initialServiceSeo.find((settings) => settings.packageId === seoTarget.packageId) ?? null}
+              onClose={() => {
+                setSeoTarget(null);
+                goToSectionHeading();
+              }}
+            />
+          ) : contentEditor === "packages" ? (
             <section className="space-y-4">
               <AdminSectionHeader title={editingPkgId ? "Edit Paket Layanan" : "Tambah Paket Layanan"}
                 back={{ disabled: busy, onClick: () => { resetPackageForm(); closeContentEditor(); } }} />
@@ -862,6 +893,12 @@ export default function AdminDashboardClient({
           ) : (
             <section className="space-y-4">
               <AdminSectionHeader title="Paket Layanan" count={initialPackages.length}
+                secondaryAction={actor.role === "SUPER_ADMIN" && (
+                  <button type="button" disabled={busy} onClick={() => openSeoEditor(null)}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800 cursor-pointer">
+                    <Search className="size-4" /> SEO Settings
+                  </button>
+                )}
                 add={{ label: "Tambah Paket", disabled: busy, onClick: () => {
                   resetPackageForm();
                   openContentEditor("packages");
@@ -906,6 +943,13 @@ export default function AdminDashboardClient({
                         <Pencil className="w-4 h-4" />
                         Edit
                       </button>
+                      {(actor.role === "SUPER_ADMIN" || actor.userId === pkg.createdById) && (
+                        <button type="button" disabled={busy} onClick={() => openSeoEditor(pkg.id)}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                          aria-label={`SEO paket ${pkg.name}`}>
+                          <Search className="size-4" /> SEO
+                        </button>
+                      )}
                       <button
                         onClick={() => handleDeleteItem(`/api/admin/packages/${pkg.id}`, pkg.name)}
                         className="ml-auto grid size-10 place-items-center rounded-lg text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50 cursor-pointer"

@@ -1,4 +1,5 @@
 import { ArrowLeft, Plus } from "lucide-react";
+import type { ReactNode } from "react";
 
 export const adminPrimaryAction = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer";
 export const adminCard = "min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900";
@@ -9,9 +10,10 @@ interface AdminSectionHeaderProps {
   count?: number;
   add?: { label: string; onClick: () => void; disabled?: boolean };
   back?: { onClick: () => void; disabled?: boolean };
+  secondaryAction?: ReactNode;
 }
 
-export function AdminSectionHeader({ title, count, add, back }: AdminSectionHeaderProps) {
+export function AdminSectionHeader({ title, count, add, back, secondaryAction }: AdminSectionHeaderProps) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
       <div className="min-w-0">
@@ -30,10 +32,15 @@ export function AdminSectionHeader({ title, count, add, back }: AdminSectionHead
           )}
         </h2>
       </div>
-      {add && (
-        <button type="button" disabled={add.disabled} onClick={add.onClick} className={adminPrimaryAction}>
-          <Plus className="size-4" /> {add.label}
-        </button>
+      {(secondaryAction || add) && (
+        <div className="flex flex-wrap gap-2">
+          {secondaryAction}
+          {add && (
+            <button type="button" disabled={add.disabled} onClick={add.onClick} className={adminPrimaryAction}>
+              <Plus className="size-4" /> {add.label}
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
