@@ -207,7 +207,8 @@ export const siteProfileUpdateSchema = z
           })
           .strict(),
       )
-      .max(20),
+      .max(20)
+      .optional(),
   })
   .strict();
 

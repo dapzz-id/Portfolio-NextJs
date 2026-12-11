@@ -46,7 +46,7 @@ export async function PUT(req: NextRequest) {
   const data = parsed.data;
 
   // Validate public HTTPS href domains (blocks private IPs, localhost, & non-HTTPS schemes)
-  for (const domain of data.managedDomains) {
+  for (const domain of data.managedDomains ?? []) {
     try {
       assertSafePublicHrefUrl(domain.url);
     } catch {

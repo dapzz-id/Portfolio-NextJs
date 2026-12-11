@@ -40,6 +40,7 @@ import type {
 } from "@/src/db/schema";
 import { EducationEditor, TechStackEditor } from "./PortfolioContentEditor";
 import { SocialLinksEditor, type SocialLinkDraft } from "./SocialLinksEditor";
+import { ManagedDomainsEditor, type ManagedDomainDraft } from "./ManagedDomainsEditor";
 
 type TabId = "packages" | "projects" | "certifications" | "inquiries" | "profile" | "security"
   | "education" | "tech-stack";
@@ -73,6 +74,10 @@ export default function AdminDashboardClient({
     (initialProfile?.socialLinks ?? []).map((link, index) => ({ ...link, key: String(index) })),
   );
   const [socialLinksDirty, setSocialLinksDirty] = useState(false);
+  const [managedDomains, setManagedDomains] = useState<ManagedDomainDraft[]>(() =>
+    (initialProfile?.managedDomains ?? []).map((domain, index) => ({ ...domain, key: String(index) })),
+  );
+  const [managedDomainsDirty, setManagedDomainsDirty] = useState(false);
   const [busy, setBusy] = useState(false);
 
   // Profile state
@@ -292,7 +297,9 @@ export default function AdminDashboardClient({
           socialLinks: socialLinksDirty
             ? socialLinks.map(({ platform, label, url }) => ({ platform, label, url }))
             : undefined,
-          managedDomains: initialProfile?.managedDomains ?? [],
+          managedDomains: managedDomainsDirty
+            ? managedDomains.map(({ name, url }) => ({ name, url }))
+            : undefined,
         }),
       });
       const data = (await res.json()) as { ok: boolean; error?: string };
@@ -301,6 +308,7 @@ export default function AdminDashboardClient({
         return;
       }
       setSocialLinksDirty(false);
+      setManagedDomainsDirty(false);
       await showSuccessAlert("Profil Diperbarui", "Perubahan profil & nomor WhatsApp berhasil disimpan.");
       router.refresh();
     } catch {
@@ -1320,14 +1328,24 @@ export default function AdminDashboardClient({
             </div>
 
             {actor.role === "SUPER_ADMIN" && (
-              <SocialLinksEditor
-                links={socialLinks}
-                disabled={busy}
-                onChange={(links) => {
-                  setSocialLinks(links);
-                  setSocialLinksDirty(true);
-                }}
-              />
+              <>
+                <SocialLinksEditor
+                  links={socialLinks}
+                  disabled={busy}
+                  onChange={(links) => {
+                    setSocialLinks(links);
+                    setSocialLinksDirty(true);
+                  }}
+                />
+                <ManagedDomainsEditor
+                  domains={managedDomains}
+                  disabled={busy}
+                  onChange={(domains) => {
+                    setManagedDomains(domains);
+                    setManagedDomainsDirty(true);
+                  }}
+                />
+              </>
             )}
 
             <div className="pt-2">
