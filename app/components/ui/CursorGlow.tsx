@@ -228,7 +228,7 @@ export default function CursorGlow() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-50 hidden lg:block"
+      className="pointer-events-none fixed inset-0 z-110 hidden lg:block"
     />
   );
 }

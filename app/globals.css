@@ -63,3 +63,11 @@ html {
     transform: translate3d(0, 80%, 0);
   }
 }
+
+/* Hide floating site navbar whenever any modal / lightbox / alert is open */
+html[data-modal-open="true"] [data-site-navbar],
+body.swal2-shown [data-site-navbar] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}

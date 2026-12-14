@@ -30,7 +30,10 @@ export default function Navbar() {
   return (
     <>
       {/* Desktop Clean Island Navbar */}
-      <header className="fixed top-5 left-1/2 -translate-x-1/2 z-40 hidden lg:block w-auto max-w-[95vw]">
+      <header
+        data-site-navbar
+        className="fixed top-5 left-1/2 -translate-x-1/2 z-30 hidden lg:block w-auto max-w-[95vw] transition-opacity duration-200"
+      >
         <div
           className={`flex items-center gap-2 px-3 py-2 rounded-full border transition-all duration-300 ${
             scrolled
@@ -66,7 +69,10 @@ export default function Navbar() {
       </header>
 
       {/* Mobile / Tablet Clean Island Navbar */}
-      <header className="fixed top-4 left-1/2 -translate-x-1/2 z-50 lg:hidden w-[calc(100%-2rem)] max-w-sm">
+      <header
+        data-site-navbar
+        className="fixed top-4 left-1/2 -translate-x-1/2 z-30 lg:hidden w-[calc(100%-2rem)] max-w-sm transition-opacity duration-200"
+      >
         <div
           className={`flex items-center justify-between px-4 py-2.5 rounded-full border transition-all ${
             scrolled

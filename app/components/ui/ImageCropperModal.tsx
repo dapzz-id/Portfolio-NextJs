@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useCallback } from "react";
 import { X, ZoomIn, ZoomOut, RotateCcw, Crop, Move, Loader2 } from "lucide-react";
+import ModalPortal from "./ModalPortal";
 
 export interface CropPreset {
   title: string;
@@ -207,10 +208,11 @@ export default function ImageCropperModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md"
-      onClick={onCancel}
-    >
+    <ModalPortal>
+      <div
+        className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md"
+        onClick={onCancel}
+      >
       <div
         role="dialog"
         aria-modal="true"
@@ -374,5 +376,6 @@ export default function ImageCropperModal({
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }

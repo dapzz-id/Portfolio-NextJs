@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { FaGithub } from "react-icons/fa";
-import { ExternalLink, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
+import { ExternalLink, TrendingUp, ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import InteractiveCard from "./ui/InteractiveCard";
+import ModalPortal from "./ui/ModalPortal";
 import type { projects } from "@/src/db/schema";
 
 type ProjectRow = typeof projects.$inferSelect;
@@ -18,6 +19,15 @@ const PAGE_SIZE = 4;
 export default function Project({ items }: ProjectProps) {
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [page, setPage] = useState(1);
+  const [previewProject, setPreviewProject] = useState<ProjectRow | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewProject(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const categories = ["ALL", ...Array.from(new Set(items.map((p) => p.category)))];
   const filtered =
@@ -76,15 +86,24 @@ export default function Project({ items }: ProjectProps) {
                 <div className="flex flex-col h-full justify-between">
                   <div>
                     {p.thumbnailUrl && (
-                      <div className="relative w-full aspect-16/9 rounded-2xl overflow-hidden mb-5 border border-slate-200/80 dark:border-slate-800 bg-slate-100 dark:bg-slate-950">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewProject(p)}
+                        aria-label={`Perbesar pratinjau ${p.title}`}
+                        className="group/thumb relative block w-full aspect-16/9 rounded-2xl overflow-hidden mb-5 border border-slate-200/80 dark:border-slate-800 bg-slate-100 dark:bg-slate-950 cursor-zoom-in"
+                      >
                         <Image
                           src={p.thumbnailUrl}
                           alt={p.title}
                           fill
                           sizes="(max-width: 768px) 100vw, 50vw"
-                          className="object-cover"
+                          className="object-cover transition-transform duration-300 group-hover/thumb:scale-[1.03]"
                         />
-                      </div>
+                        <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-white opacity-0 transition-opacity duration-200 group-hover/thumb:opacity-100">
+                          <ZoomIn className="size-3.5" />
+                          Perbesar
+                        </span>
+                      </button>
                     )}
 
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -190,6 +209,51 @@ export default function Project({ items }: ProjectProps) {
             </div>
           )}
         </>
+      )}
+
+      {previewProject?.thumbnailUrl && (
+        <ModalPortal>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Pratinjau ${previewProject.title}`}
+            className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md"
+            onClick={() => setPreviewProject(null)}
+          >
+            <div
+              className="relative max-w-4xl w-full rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+                <div>
+                  <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    {previewProject.title}
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {previewProject.category}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewProject(null)}
+                  className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+                  aria-label="Tutup pratinjau"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="relative w-full aspect-16/10 bg-slate-100 dark:bg-slate-950">
+                <Image
+                  src={previewProject.thumbnailUrl}
+                  alt={previewProject.title}
+                  fill
+                  className="object-contain"
+                  unoptimized
+                />
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
       )}
     </section>
   );

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { FaWhatsapp } from "react-icons/fa";
 import { Check, Clock, Sparkles, SlidersHorizontal, X, ArrowUpRight } from "lucide-react";
+import ModalPortal from "./ui/ModalPortal";
 import type { servicePackages } from "@/src/db/schema";
 
 type PackageItem = typeof servicePackages.$inferSelect;
@@ -246,85 +247,91 @@ export default function Packages({ packages, whatsappNumber }: PackagesProps) {
 
       {/* Interactive Package Customization -> WhatsApp Modal */}
       {activeModalPkg && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md"
-          onClick={() => setActiveModalPkg(null)}
-        >
+        <ModalPortal>
           <div
-            className="relative w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Kustomisasi ${activeModalPkg.name}`}
+            className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md"
+            onClick={() => setActiveModalPkg(null)}
           >
-            <button
-              onClick={() => setActiveModalPkg(null)}
-              className="absolute top-5 right-5 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
-              aria-label="Tutup modal"
+            <div
+              className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="w-5 h-5" />
-            </button>
-
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-              {activeModalPkg.category}
-            </span>
-            <h3 className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
-              {activeModalPkg.name}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
-              {activeModalPkg.description}
-            </p>
-
-            <form onSubmit={handleModalSubmit} className="mt-5 space-y-3.5 text-sm">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  Nama Anda (Opsional)
-                </label>
-                <input
-                  maxLength={100}
-                  value={clientName}
-                  onChange={(e) => setClientName(e.target.value)}
-                  placeholder="Contoh: Budi Santoso"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  Nama Perusahaan / Instansi (Opsional)
-                </label>
-                <input
-                  maxLength={120}
-                  value={clientOrg}
-                  onChange={(e) => setClientOrg(e.target.value)}
-                  placeholder="Contoh: PT Maju Teknologi"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  Gambaran Singkat Fitur yang Diinginkan (Opsional)
-                </label>
-                <textarea
-                  rows={3}
-                  maxLength={500}
-                  value={clientNotes}
-                  onChange={(e) => setClientNotes(e.target.value)}
-                  placeholder="Contoh: Butuh modul presensi, manajemen pegawai, dan laporan bulanan..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
-                />
-              </div>
-
               <button
-                type="submit"
-                className="w-full py-3.5 px-6 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-700/25 cursor-pointer"
+                type="button"
+                onClick={() => setActiveModalPkg(null)}
+                className="absolute top-5 right-5 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+                aria-label="Tutup modal"
               >
-                <FaWhatsapp className="text-lg" />
-                <span>
-                  {cleanWa
-                    ? "Kirim Rincian ke WhatsApp Sekarang"
-                    : "Lanjutkan ke Form Kontak Resmi"}
-                </span>
+                <X className="w-5 h-5" />
               </button>
-            </form>
+
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                {activeModalPkg.category}
+              </span>
+              <h3 className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
+                {activeModalPkg.name}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
+                {activeModalPkg.description}
+              </p>
+
+              <form onSubmit={handleModalSubmit} className="mt-5 space-y-3.5 text-sm">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Nama Anda (Opsional)
+                  </label>
+                  <input
+                    maxLength={100}
+                    value={clientName}
+                    onChange={(e) => setClientName(e.target.value)}
+                    placeholder="Contoh: Budi Santoso"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Nama Perusahaan / Instansi (Opsional)
+                  </label>
+                  <input
+                    maxLength={120}
+                    value={clientOrg}
+                    onChange={(e) => setClientOrg(e.target.value)}
+                    placeholder="Contoh: PT Maju Teknologi"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Gambaran Singkat Fitur yang Diinginkan (Opsional)
+                  </label>
+                  <textarea
+                    rows={3}
+                    maxLength={500}
+                    value={clientNotes}
+                    onChange={(e) => setClientNotes(e.target.value)}
+                    placeholder="Contoh: Butuh modul presensi, manajemen pegawai, dan laporan bulanan..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 px-6 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-700/25 cursor-pointer"
+                >
+                  <FaWhatsapp className="text-lg" />
+                  <span>
+                    {cleanWa
+                      ? "Kirim Rincian ke WhatsApp Sekarang"
+                      : "Lanjutkan ke Form Kontak Resmi"}
+                  </span>
+                </button>
+              </form>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </section>
   );

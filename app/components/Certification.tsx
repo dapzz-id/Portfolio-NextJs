@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { Award, Eye, X, ChevronLeft, ChevronRight } from "lucide-react";
+import ModalPortal from "./ui/ModalPortal";
 import type { certifications } from "@/src/db/schema";
 
 type CertRow = typeof certifications.$inferSelect;
@@ -134,42 +135,48 @@ export default function Certification({ items }: { items: CertRow[] }) {
       )}
 
       {selectedCert && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md"
-          onClick={() => setSelectedCert(null)}
-        >
+        <ModalPortal>
           <div
-            className="relative max-w-4xl w-full rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Pratinjau ${selectedCert.title}`}
+            className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md"
+            onClick={() => setSelectedCert(null)}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
-              <div>
-                <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                  {selectedCert.title}
-                </h4>
-                <p className="text-xs text-slate-500">
-                  {selectedCert.issuer} ({selectedCert.issuedYear})
-                </p>
+            <div
+              className="relative max-w-4xl w-full rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+                <div>
+                  <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    {selectedCert.title}
+                  </h4>
+                  <p className="text-xs text-slate-500">
+                    {selectedCert.issuer} ({selectedCert.issuedYear})
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCert(null)}
+                  className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+                  aria-label="Tutup pratinjau"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <button
-                onClick={() => setSelectedCert(null)}
-                className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
-                aria-label="Tutup pratinjau"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="relative w-full aspect-16/10 bg-slate-100 dark:bg-slate-950">
-              <Image
-                src={selectedCert.imageUrl}
-                alt={selectedCert.title}
-                fill
-                className="object-contain"
-                unoptimized
-              />
+              <div className="relative w-full aspect-16/10 bg-slate-100 dark:bg-slate-950">
+                <Image
+                  src={selectedCert.imageUrl}
+                  alt={selectedCert.title}
+                  fill
+                  className="object-contain"
+                  unoptimized
+                />
+              </div>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </section>
   );
