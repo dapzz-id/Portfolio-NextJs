@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ImageIcon, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { showConfirmDelete, showErrorAlert, showSuccessAlert } from "@/app/lib/swal";
 import type { educations, techStacks, workExperiences } from "@/src/db/schema";
 import {
@@ -18,11 +18,88 @@ type Education = typeof educations.$inferSelect;
 type TechStack = typeof techStacks.$inferSelect;
 type WorkExperience = typeof workExperiences.$inferSelect;
 type Section = "education" | "tech-stack" | "experience";
-type EditorProps<Item> = { items: Item[]; actor: AuthenticatedAdminContext };
+type EditorProps<Item> = {
+  items: Item[];
+  actor: AuthenticatedAdminContext;
+  imageBusy?: boolean;
+  onPickLogo?: (file: File, onUploaded: (url: string) => void) => void;
+};
 
 const inputClass = "mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-normal text-sm";
 const labelClass = "block text-xs font-semibold";
 const secondaryButtonClass = "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-semibold cursor-pointer disabled:opacity-50";
+
+function LogoUploadField({
+  label,
+  initialUrl,
+  imageBusy,
+  onPickLogo,
+}: {
+  label: string;
+  initialUrl?: string | null;
+  imageBusy?: boolean;
+  onPickLogo?: (file: File, onUploaded: (url: string) => void) => void;
+}) {
+  const [logoUrl, setLogoUrl] = useState(initialUrl ?? "");
+
+  return (
+    <div className="sm:col-span-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5">
+      <input type="hidden" name="logoUrl" value={logoUrl} />
+      <p className={labelClass}>{label}</p>
+      <div className="mt-2.5 flex flex-wrap items-center gap-3.5">
+        <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <ImageIcon className="size-5 text-slate-400" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <label
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                imageBusy || !onPickLogo
+                  ? "cursor-not-allowed bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-500"
+                  : "cursor-pointer bg-blue-600 text-white hover:bg-blue-700"
+              }`}
+            >
+              <Upload className="size-3.5" />
+              {imageBusy ? "Mengunggah..." : logoUrl ? "Ganti Ikon" : "Upload Ikon"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                disabled={imageBusy || !onPickLogo}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file && onPickLogo) {
+                    onPickLogo(file, (url) => setLogoUrl(url));
+                  }
+                }}
+              />
+            </label>
+            {logoUrl && (
+              <button
+                type="button"
+                disabled={imageBusy}
+                onClick={() => setLogoUrl("")}
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="size-3.5" />
+                Hapus Ikon
+              </button>
+            )}
+          </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Format JPG/PNG/WebP rasio 1:1 (otomatis dipotong rapi &amp; dikompresi).
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface ContentEditorProps<Item> extends EditorProps<Item> {
   section: Section;
@@ -31,12 +108,13 @@ interface ContentEditorProps<Item> extends EditorProps<Item> {
   visibleLimit: number;
   itemTitle: (item: Item) => string;
   itemDetail: (item: Item) => string;
+  itemLogo?: (item: Item) => string | null | undefined;
   fields: (item: Item | undefined) => ReactNode;
   readFields: (form: FormData) => object;
 }
 
 function ContentEditor<Item extends { id: string; createdById: string; sortOrder: number }>({
-  section, heading, singular, visibleLimit, items, actor, itemTitle, itemDetail, fields, readFields,
+  section, heading, singular, visibleLimit, items, actor, itemTitle, itemDetail, itemLogo, fields, readFields,
 }: ContentEditorProps<Item>) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -102,9 +180,12 @@ function ContentEditor<Item extends { id: string; createdById: string; sortOrder
           <fieldset disabled={busy} className="min-w-0 space-y-4 sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0">
             {fields(selected)}
             <label className={labelClass}>
-              Urutan tampil
+              Urutan tampil (awal → lanjutan)
               <input type="number" name="sortOrder" min={0} max={9999} required
                 defaultValue={selected?.sortOrder ?? nextOrder} className={inputClass} />
+              <span className="mt-1 block text-[11px] font-normal text-slate-500 dark:text-slate-400">
+                Angka kecil muncul lebih dulu di alur perjalanan (misal: 0 → 1 → 2).
+              </span>
             </label>
             <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white py-3 sm:col-span-2 dark:border-slate-800 dark:bg-slate-900">
               <button type="button" className={secondaryButtonClass} onClick={() => showEditor(null)}>Batal</button>
@@ -129,12 +210,22 @@ function ContentEditor<Item extends { id: string; createdById: string; sortOrder
         )}
         {items.length === 0 && <p className={`${adminCard} text-sm text-slate-600 dark:text-slate-400`}>Belum ada entri.</p>}
         <ul className={adminCardGrid}>
-          {items.map((item) => (
+          {items.map((item) => {
+            const logoUrl = itemLogo?.(item);
+            return (
             <li key={item.id} className={`${adminCard} flex flex-col gap-3`}>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold break-words">{itemTitle(item)}</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 break-words">{itemDetail(item)}</p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Urutan {item.sortOrder}</p>
+              <div className="flex items-start gap-3 min-w-0">
+                {logoUrl && (
+                  <div className="size-10 shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold break-words">{itemTitle(item)}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 break-words">{itemDetail(item)}</p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Urutan {item.sortOrder}</p>
+                </div>
               </div>
               {canEdit(item) && (
                 <div className="mt-auto flex gap-1 border-t border-slate-100 pt-2 dark:border-slate-800">
@@ -152,7 +243,8 @@ function ContentEditor<Item extends { id: string; createdById: string; sortOrder
                 </div>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       </section>
   );
@@ -161,9 +253,17 @@ function ContentEditor<Item extends { id: string; createdById: string; sortOrder
 export function EducationEditor(props: EditorProps<Education>) {
   return (
     <ContentEditor {...props} section="education" heading="Riwayat Pendidikan" singular="Pendidikan"
-      visibleLimit={12} itemTitle={(item) => item.institution} itemDetail={(item) => item.highlight}
+      visibleLimit={12} itemTitle={(item) => item.institution}
+      itemDetail={(item) => `${item.highlight} • ${item.period}${item.isCurrent ? " • Sedang Ditempuh" : ""}`}
+      itemLogo={(item) => item.logoUrl}
       fields={(item) => (
         <>
+          <LogoUploadField
+            label="Ikon / Logo Sekolah atau Universitas (opsional)"
+            initialUrl={item?.logoUrl}
+            imageBusy={props.imageBusy}
+            onPickLogo={props.onPickLogo}
+          />
           <label className={labelClass}>
             Institusi
             <input name="institution" required minLength={3} maxLength={180}
@@ -179,6 +279,15 @@ export function EducationEditor(props: EditorProps<Education>) {
             <input name="period" required minLength={2} maxLength={60}
               defaultValue={item?.period} className={inputClass} />
           </label>
+          <label className="flex items-center gap-2.5 pt-1 text-xs font-semibold sm:col-span-2 cursor-pointer">
+            <input
+              type="checkbox"
+              name="isCurrent"
+              defaultChecked={item?.isCurrent ?? false}
+              className="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            Masih aktif menempuh pendidikan di sini
+          </label>
           <label className={`${labelClass} sm:col-span-2`}>
             Deskripsi
             <textarea name="description" required minLength={10} maxLength={1500} rows={4}
@@ -186,12 +295,17 @@ export function EducationEditor(props: EditorProps<Education>) {
           </label>
         </>
       )}
-      readFields={(form) => ({
-        institution: form.get("institution"),
-        highlight: form.get("highlight"),
-        period: form.get("period"),
-        description: form.get("description"),
-      })}
+      readFields={(form) => {
+        const logoUrlRaw = String(form.get("logoUrl") ?? "").trim();
+        return {
+          institution: form.get("institution"),
+          highlight: form.get("highlight"),
+          period: form.get("period"),
+          isCurrent: form.get("isCurrent") === "on",
+          logoUrl: logoUrlRaw || null,
+          description: form.get("description"),
+        };
+      }}
     />
   );
 }
@@ -283,8 +397,15 @@ export function ExperienceEditor(props: EditorProps<WorkExperience>) {
       itemDetail={(item) =>
         `${EMPLOYMENT_TYPE_LABELS[item.employmentType as EmploymentType] ?? item.employmentType} • ${item.period} • ${item.location}`
       }
+      itemLogo={(item) => item.logoUrl}
       fields={(item) => (
         <>
+          <LogoUploadField
+            label="Ikon / Logo Perusahaan (opsional)"
+            initialUrl={item?.logoUrl}
+            imageBusy={props.imageBusy}
+            onPickLogo={props.onPickLogo}
+          />
           <label className={labelClass}>
             Posisi / Jabatan
             <input
@@ -403,6 +524,7 @@ export function ExperienceEditor(props: EditorProps<WorkExperience>) {
       )}
       readFields={(form) => {
         const companyUrlRaw = String(form.get("companyUrl") ?? "").trim();
+        const logoUrlRaw = String(form.get("logoUrl") ?? "").trim();
         const highlightsRaw = String(form.get("highlights") ?? "");
         const techStackRaw = String(form.get("techStack") ?? "");
         return {
@@ -422,6 +544,7 @@ export function ExperienceEditor(props: EditorProps<WorkExperience>) {
             .map((item) => item.trim())
             .filter(Boolean),
           companyUrl: companyUrlRaw || null,
+          logoUrl: logoUrlRaw || null,
         };
       }}
     />

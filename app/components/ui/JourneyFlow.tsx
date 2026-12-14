@@ -1,0 +1,137 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowDown } from "lucide-react";
+
+/**
+ * Lightweight GPU-only IntersectionObserver reveal hook.
+ * Mutates `data-reveal` directly on DOM nodes to avoid React re-renders
+ * and eliminate framer-motion JS overhead on mobile devices.
+ */
+export function useJourneyReveal(depsKey: number | string) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+
+    const nodes = Array.from(root.querySelectorAll<HTMLElement>("[data-journey-step]"));
+    if (nodes.length === 0) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced || typeof IntersectionObserver === "undefined") {
+      for (const node of nodes) {
+        node.dataset.reveal = "shown";
+      }
+      return;
+    }
+
+    for (const node of nodes) {
+      const rect = node.getBoundingClientRect();
+      const alreadyVisible = rect.top < window.innerHeight * 0.92;
+      node.dataset.reveal = alreadyVisible ? "shown" : "pending";
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const target = entry.target as HTMLElement;
+            target.dataset.reveal = "shown";
+            observer.unobserve(target);
+          }
+        }
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -36px 0px" },
+    );
+
+    for (const node of nodes) {
+      if (node.dataset.reveal !== "shown") {
+        observer.observe(node);
+      }
+    }
+
+    return () => observer.disconnect();
+  }, [depsKey]);
+
+  return containerRef;
+}
+
+export function JourneyLogoBox({
+  logoUrl,
+  alt,
+  fallbackIcon,
+  toneClass = "bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border-blue-200/70 dark:border-blue-800/60",
+}: {
+  logoUrl?: string | null;
+  alt: string;
+  fallbackIcon: ReactNode;
+  toneClass?: string;
+}) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showImage = Boolean(logoUrl) && failedUrl !== logoUrl;
+
+  return (
+    <div
+      className={`grid size-13 sm:size-14 shrink-0 place-items-center overflow-hidden rounded-2xl border shadow-sm transition-transform duration-300 group-hover:scale-105 ${
+        showImage
+          ? "bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800"
+          : toneClass
+      }`}
+    >
+      {showImage && logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={logoUrl}
+          alt={alt}
+          width={56}
+          height={56}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedUrl(logoUrl)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        fallbackIcon
+      )}
+    </div>
+  );
+}
+
+export function JourneyFlowConnector({
+  verb,
+  nextTarget,
+  accentClass = "via-blue-600 dark:via-blue-400",
+}: {
+  verb: string;
+  nextTarget: string;
+  accentClass?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className="relative flex items-center gap-3 py-2.5 pl-6 sm:pl-9"
+    >
+      <div className="relative flex w-8 justify-center">
+        <div className="relative h-9 w-0.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+          <div
+            className={`journey-flow-drop absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-transparent ${accentClass} to-transparent`}
+          />
+        </div>
+      </div>
+
+      <div className="inline-flex min-w-0 items-center gap-2 rounded-full border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 px-3 py-1 text-xs font-medium text-slate-600 dark:text-slate-400 shadow-xs">
+        <ArrowDown className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+        <span className="truncate">
+          {verb}{" "}
+          <strong className="font-semibold text-slate-800 dark:text-slate-200">
+            {nextTarget}
+          </strong>
+        </span>
+      </div>
+    </div>
+  );
+}

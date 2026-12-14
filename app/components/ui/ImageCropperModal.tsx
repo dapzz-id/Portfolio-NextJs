@@ -40,6 +40,13 @@ export const CROP_PRESETS = {
     outputWidth: 1200,
     outputHeight: 630,
   },
+  entityLogo: {
+    title: "Potong Ikon / Logo (1:1)",
+    subtitle: "Gunakan rasio persegi 1:1 agar logo sekolah atau perusahaan tampil rapi.",
+    aspectRatio: 1,
+    outputWidth: 400,
+    outputHeight: 400,
+  },
 } satisfies Record<string, CropPreset>;
 
 interface ImageCropperModalProps {

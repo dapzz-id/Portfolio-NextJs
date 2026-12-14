@@ -1575,8 +1575,26 @@ export default function AdminDashboardClient({
           </form>
         )}
 
-        {activeTab === "experience" && <ExperienceEditor items={initialExperiences} actor={actor} />}
-        {activeTab === "education" && <EducationEditor items={initialEducations} actor={actor} />}
+        {activeTab === "experience" && (
+          <ExperienceEditor
+            items={initialExperiences}
+            actor={actor}
+            imageBusy={busy || cropState !== null}
+            onPickLogo={(file, onUploaded) =>
+              void openImageCropper(file, CROP_PRESETS.entityLogo, onUploaded, true)
+            }
+          />
+        )}
+        {activeTab === "education" && (
+          <EducationEditor
+            items={initialEducations}
+            actor={actor}
+            imageBusy={busy || cropState !== null}
+            onPickLogo={(file, onUploaded) =>
+              void openImageCropper(file, CROP_PRESETS.entityLogo, onUploaded, true)
+            }
+          />
+        )}
         {activeTab === "tech-stack" && <TechStackEditor items={initialStacks} actor={actor} />}
 
         {/* TAB: KEAMANAN AKUN & VERIFIKASI 2 LANGKAH */}

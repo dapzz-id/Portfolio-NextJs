@@ -137,6 +137,8 @@ export const educationInputSchema = z
     institution: z.string().trim().min(3).max(180),
     highlight: z.string().trim().min(3).max(160),
     period: z.string().trim().min(2).max(60),
+    isCurrent: z.boolean().default(false),
+    logoUrl: safeUrlSchema.optional().nullable(),
     description: z.string().trim().min(10).max(1500),
     sortOrder: z.number().int().min(0).max(9999).default(0),
   })
@@ -160,6 +162,7 @@ export const workExperienceInputSchema = z
       .max(25, "Maksimal 25 teknologi.")
       .default([]),
     companyUrl: safeUrlSchema.optional().nullable(),
+    logoUrl: safeUrlSchema.optional().nullable(),
     sortOrder: z.number().int().min(0).max(9999).default(0),
   })
   .strict();

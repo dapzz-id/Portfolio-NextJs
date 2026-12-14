@@ -80,23 +80,51 @@ export async function POST(req: NextRequest) {
         ? "work_experience"
         : "tech_stack";
 
-  if (input.action === "save-experience" && input.data.companyUrl) {
-    const urlStr = input.data.companyUrl;
+  const actorId = actor.userId;
+
+  async function validateOptionalHttpsUrl(
+    urlStr: string | null | undefined,
+    fieldLabel: string,
+    targetEntity: string,
+  ) {
+    if (!urlStr) return null;
     if (!urlStr.startsWith("https://")) {
-      return safeErrorResponse("Website perusahaan wajib menggunakan skema https://.", 422, requestId);
+      return safeErrorResponse(`${fieldLabel} wajib menggunakan skema https://.`, 422, requestId);
     }
     try {
       assertSafePublicHrefUrl(urlStr);
+      return null;
     } catch {
       await logSecurityEvent({
         event: "SSRF_BLOCKED",
         ipAddress,
         requestId,
-        userId: actor.userId,
-        metadata: { entity: "work_experience", targetUrl: urlStr },
+        userId: actorId,
+        metadata: { entity: targetEntity, targetUrl: urlStr },
       });
-      return safeErrorResponse("URL website perusahaan tidak valid atau mengarah ke jaringan internal.", 422, requestId);
+      return safeErrorResponse(`${fieldLabel} tidak valid atau mengarah ke jaringan internal.`, 422, requestId);
     }
+  }
+
+  if (input.action === "save-education" && input.data.logoUrl) {
+    const blocked = await validateOptionalHttpsUrl(input.data.logoUrl, "URL ikon institusi", "education");
+    if (blocked) return blocked;
+  }
+
+  if (input.action === "save-experience") {
+    const companyErr = await validateOptionalHttpsUrl(
+      input.data.companyUrl,
+      "Website perusahaan",
+      "work_experience",
+    );
+    if (companyErr) return companyErr;
+
+    const logoErr = await validateOptionalHttpsUrl(
+      input.data.logoUrl,
+      "URL ikon perusahaan",
+      "work_experience",
+    );
+    if (logoErr) return logoErr;
   }
 
   try {
@@ -132,12 +160,20 @@ export async function POST(req: NextRequest) {
         [changed] = input.id
           ? await db
               .update(educations)
-              .set({ ...input.data, updatedAt: new Date() })
+              .set({
+                ...input.data,
+                logoUrl: input.data.logoUrl || null,
+                updatedAt: new Date(),
+              })
               .where(eq(educations.id, input.id))
               .returning({ id: educations.id })
           : await db
               .insert(educations)
-              .values({ ...input.data, createdById: actor.userId })
+              .values({
+                ...input.data,
+                logoUrl: input.data.logoUrl || null,
+                createdById: actor.userId,
+              })
               .returning({ id: educations.id });
         break;
       case "save-tech-stack":
@@ -163,6 +199,7 @@ export async function POST(req: NextRequest) {
               .set({
                 ...input.data,
                 companyUrl: input.data.companyUrl || null,
+                logoUrl: input.data.logoUrl || null,
                 updatedAt: new Date(),
               })
               .where(eq(workExperiences.id, input.id))
@@ -172,6 +209,7 @@ export async function POST(req: NextRequest) {
               .values({
                 ...input.data,
                 companyUrl: input.data.companyUrl || null,
+                logoUrl: input.data.logoUrl || null,
                 createdById: actor.userId,
               })
               .returning({ id: workExperiences.id });
