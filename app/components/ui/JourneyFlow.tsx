@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 
 /**
  * Lightweight GPU-only IntersectionObserver reveal hook.
@@ -105,11 +105,42 @@ export function JourneyFlowConnector({
   verb,
   nextTarget,
   accentClass = "via-blue-600 dark:via-blue-400",
+  centered = false,
 }: {
   verb: string;
   nextTarget: string;
   accentClass?: string;
+  centered?: boolean;
 }) {
+  if (centered) {
+    return (
+      <div
+        aria-hidden="true"
+        className="relative flex flex-col items-center justify-center gap-1.5 py-2.5"
+      >
+        <div className="relative h-5 w-0.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+          <div
+            className={`journey-flow-drop absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-transparent ${accentClass} to-transparent`}
+          />
+        </div>
+        <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 px-3 py-1 text-xs font-medium text-slate-600 dark:text-slate-400 shadow-xs">
+          <ArrowDown className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+          <span className="truncate">
+            {verb}{" "}
+            <strong className="font-semibold text-slate-800 dark:text-slate-200">
+              {nextTarget}
+            </strong>
+          </span>
+        </div>
+        <div className="relative h-5 w-0.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+          <div
+            className={`journey-flow-drop absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-transparent ${accentClass} to-transparent`}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       aria-hidden="true"
@@ -132,6 +163,48 @@ export function JourneyFlowConnector({
           </strong>
         </span>
       </div>
+    </div>
+  );
+}
+
+export function JourneyHorizontalBridge({
+  accentClass = "via-blue-600 dark:via-blue-400",
+}: {
+  accentClass?: string;
+}) {
+  return (
+    <div aria-hidden="true" className="hidden lg:flex items-center justify-center relative px-1">
+      <div className="relative h-0.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+        <div
+          className={`journey-flow-right absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-transparent ${accentClass} to-transparent`}
+        />
+      </div>
+      <span className="absolute grid size-7 place-items-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs">
+        <ArrowRight className="size-3.5" />
+      </span>
+    </div>
+  );
+}
+
+export function JourneyCardFlowFooter({
+  verb,
+  nextTarget,
+}: {
+  verb: string;
+  nextTarget: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className="hidden lg:flex mt-auto pt-4 border-t border-slate-100 dark:border-slate-800/80 items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400"
+    >
+      <span className="truncate">
+        {verb}{" "}
+        <strong className="font-semibold text-slate-800 dark:text-slate-200">
+          {nextTarget}
+        </strong>
+      </span>
+      <ArrowRight className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
     </div>
   );
 }
