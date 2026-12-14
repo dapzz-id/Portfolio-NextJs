@@ -491,6 +491,32 @@ async function runSeed() {
       console.log("[db:seed] Data Pendidikan berhasil di-seed.");
     }
 
+    const [{ value: expCount }] = await db.select({ value: count() }).from(schema.workExperiences);
+    if (expCount === 0) {
+      await db.insert(schema.workExperiences).values([
+        {
+          createdById: adminUser.id,
+          roleTitle: "Full-Stack Software Engineer",
+          companyName: "Independen & Proyek Klien / Instansi",
+          employmentType: "FREELANCE",
+          location: "Bekasi, Indonesia (Hybrid / Remote)",
+          period: "2023 – Sekarang",
+          isCurrent: true,
+          summary:
+            "Merancang, membangun, dan mengoperasikan sistem informasi produksi, ERP multi-peran, serta aplikasi web & lintas platform yang aman bagi instansi pendidikan dan mitra bisnis.",
+          highlights: [
+            "Mengembangkan sistem presensi biometrik & RFID (SeHadir) menggunakan Go, PostgreSQL, dan AWS Rekognition.",
+            "Merancang platform ERP sekolah terpadu (Satu Sekolah) dan Learning Management System (LMS) multi-peran.",
+            "Mengelola infrastruktur VPS Linux, Nginx reverse proxy, SSL, serta penyimpanan objek cloud secara aman.",
+          ],
+          techStack: ["Go", "Next.js", "TypeScript", "Laravel", "PostgreSQL 16", "Redis", "Nginx"],
+          companyUrl: null,
+          sortOrder: 1,
+        },
+      ]);
+      console.log("[db:seed] Data Pengalaman Kerja awal berhasil di-seed.");
+    }
+
     console.log("[db:seed] Seeding PostgreSQL 16 selesai dengan sukses.");
   } finally {
     await pool.end();

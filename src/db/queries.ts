@@ -9,6 +9,7 @@ import {
   techStacks,
   certifications,
   educations,
+  workExperiences,
 } from "./schema";
 
 export const PORTFOLIO_CACHE_TAG = "portfolio-public-data";
@@ -21,6 +22,7 @@ export interface PublicPortfolioData {
   stacks: (typeof techStacks.$inferSelect)[];
   certifications: (typeof certifications.$inferSelect)[];
   educations: (typeof educations.$inferSelect)[];
+  experiences: (typeof workExperiences.$inferSelect)[];
 }
 
 const fetchPortfolioFromPostgres = unstable_cache(
@@ -34,12 +36,13 @@ const fetchPortfolioFromPostgres = unstable_cache(
         stacks: [],
         certifications: [],
         educations: [],
+        experiences: [],
       };
     }
 
     try {
       const db = getDb();
-      const [profileRows, packageRows, projectRows, stackRows, certRows, eduRows] =
+      const [profileRows, packageRows, projectRows, stackRows, certRows, eduRows, expRows] =
         await Promise.all([
           db
             .select()
@@ -65,6 +68,12 @@ const fetchPortfolioFromPostgres = unstable_cache(
             .orderBy(asc(certifications.sortOrder), desc(certifications.createdAt))
             .limit(24),
           db.select().from(educations).orderBy(asc(educations.sortOrder)).limit(12),
+          db
+            .select()
+            .from(workExperiences)
+            .orderBy(asc(workExperiences.sortOrder), desc(workExperiences.createdAt))
+            .limit(24)
+            .catch(() => []),
         ]);
 
       return {
@@ -75,6 +84,7 @@ const fetchPortfolioFromPostgres = unstable_cache(
         stacks: stackRows,
         certifications: certRows,
         educations: eduRows,
+        experiences: expRows,
       };
     } catch {
       // Safe fallback to empty state without leaking SQL/connection details
@@ -86,6 +96,7 @@ const fetchPortfolioFromPostgres = unstable_cache(
         stacks: [],
         certifications: [],
         educations: [],
+        experiences: [],
       };
     }
   },

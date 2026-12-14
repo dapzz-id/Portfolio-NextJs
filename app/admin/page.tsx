@@ -11,6 +11,7 @@ import {
   serviceSeoSettings,
   siteProfiles,
   techStacks,
+  workExperiences,
 } from "@/src/db/schema";
 import { getVerifiedSessionContext } from "@/src/lib/security/auth";
 import { getCanonicalSiteUrl } from "@/src/lib/seo";
@@ -26,7 +27,7 @@ export default async function AdminPage() {
   }
 
   const db = getDb();
-  const [profileRows, packageRows, projectRows, certRows, inquiryRows, auditRows, educationRows, stackRows, seoRows] =
+  const [profileRows, packageRows, projectRows, certRows, inquiryRows, auditRows, educationRows, stackRows, seoRows, experienceRows] =
     await Promise.all([
       db
         .select()
@@ -66,6 +67,11 @@ export default async function AdminPage() {
         description: serviceSeoSettings.description,
         imageUrl: serviceSeoSettings.imageUrl,
       }).from(serviceSeoSettings),
+      db
+        .select()
+        .from(workExperiences)
+        .orderBy(asc(workExperiences.sortOrder), desc(workExperiences.createdAt))
+        .catch(() => []),
     ]);
 
   return (
@@ -79,6 +85,7 @@ export default async function AdminPage() {
       initialAuditLogs={auditRows}
       initialEducations={educationRows}
       initialStacks={stackRows}
+      initialExperiences={experienceRows}
       initialServiceSeo={seoRows}
       siteUrl={getCanonicalSiteUrl()}
     />

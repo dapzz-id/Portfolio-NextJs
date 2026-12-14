@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { employmentTypes } from "./experience-options";
 import { stackBadgeTones, stackGradientOptions } from "./stack-options";
 
 const safeUrlSchema = z
@@ -137,6 +138,28 @@ export const educationInputSchema = z
     highlight: z.string().trim().min(3).max(160),
     period: z.string().trim().min(2).max(60),
     description: z.string().trim().min(10).max(1500),
+    sortOrder: z.number().int().min(0).max(9999).default(0),
+  })
+  .strict();
+
+export const workExperienceInputSchema = z
+  .object({
+    roleTitle: z.string().trim().min(2, "Posisi minimal 2 karakter.").max(160, "Posisi maksimal 160 karakter."),
+    companyName: z.string().trim().min(2, "Nama perusahaan minimal 2 karakter.").max(160, "Nama perusahaan maksimal 160 karakter."),
+    employmentType: z.enum(employmentTypes),
+    location: z.string().trim().min(2, "Lokasi minimal 2 karakter.").max(140, "Lokasi maksimal 140 karakter."),
+    period: z.string().trim().min(2, "Periode minimal 2 karakter.").max(80, "Periode maksimal 80 karakter."),
+    isCurrent: z.boolean().default(false),
+    summary: z.string().trim().min(10, "Deskripsi peran minimal 10 karakter.").max(2000, "Deskripsi peran maksimal 2000 karakter."),
+    highlights: z
+      .array(z.string().trim().min(2, "Setiap poin minimal 2 karakter.").max(240, "Setiap poin maksimal 240 karakter."))
+      .max(15, "Maksimal 15 poin pencapaian.")
+      .default([]),
+    techStack: z
+      .array(z.string().trim().min(1, "Nama teknologi tidak boleh kosong.").max(60, "Nama teknologi maksimal 60 karakter."))
+      .max(25, "Maksimal 25 teknologi.")
+      .default([]),
+    companyUrl: safeUrlSchema.optional().nullable(),
     sortOrder: z.number().int().min(0).max(9999).default(0),
   })
   .strict();

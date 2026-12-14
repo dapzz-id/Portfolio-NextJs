@@ -256,6 +256,30 @@ export const educations = pgTable(
   (table) => [index("educations_sort_idx").on(table.sortOrder)],
 );
 
+export const workExperiences = pgTable(
+  "work_experiences",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    roleTitle: varchar("role_title", { length: 160 }).notNull(),
+    companyName: varchar("company_name", { length: 160 }).notNull(),
+    employmentType: varchar("employment_type", { length: 32 }).default("FULL_TIME").notNull(),
+    location: varchar("location", { length: 140 }).notNull(),
+    period: varchar("period", { length: 80 }).notNull(),
+    isCurrent: boolean("is_current").default(false).notNull(),
+    summary: text("summary").notNull(),
+    highlights: jsonb("highlights").$type<string[]>().default([]).notNull(),
+    techStack: jsonb("tech_stack").$type<string[]>().default([]).notNull(),
+    companyUrl: varchar("company_url", { length: 512 }),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("work_experiences_sort_idx").on(table.sortOrder)],
+);
+
 export const uploadedAssets = pgTable(
   "uploaded_assets",
   {

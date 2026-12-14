@@ -21,6 +21,7 @@ import {
   Loader2,
   ChevronDown,
   Search,
+  BriefcaseBusiness,
 } from "lucide-react";
 import { showConfirmDelete, showErrorAlert, showSuccessAlert } from "@/app/lib/swal";
 import ImageCropperModal, {
@@ -37,8 +38,9 @@ import type {
   securityAuditLogs,
   educations,
   techStacks,
+  workExperiences,
 } from "@/src/db/schema";
-import { EducationEditor, TechStackEditor } from "./PortfolioContentEditor";
+import { EducationEditor, ExperienceEditor, TechStackEditor } from "./PortfolioContentEditor";
 import { SocialLinksEditor, type SocialLinkDraft } from "./SocialLinksEditor";
 import { ManagedDomainsEditor, type ManagedDomainDraft } from "./ManagedDomainsEditor";
 import { ProjectTextField } from "./ProjectTextField";
@@ -48,7 +50,7 @@ import { AdminSectionHeader, adminCard, adminCardGrid, adminPrimaryAction } from
 import { ServiceSeoEditor } from "./ServiceSeoEditor";
 import { getPackageSeoDefaults, serviceLandingSeo, type ServiceSeoOverrides } from "@/src/lib/service-seo";
 
-type TabId = "packages" | "projects" | "certifications" | "inquiries" | "profile" | "security"
+type TabId = "packages" | "projects" | "experience" | "certifications" | "inquiries" | "profile" | "security"
   | "education" | "tech-stack";
 type ContentTab = "packages" | "projects" | "certifications";
 type ProfileSection = "details" | "social" | "domains";
@@ -69,6 +71,7 @@ interface AdminDashboardClientProps {
   initialAuditLogs: (typeof securityAuditLogs.$inferSelect)[];
   initialEducations: (typeof educations.$inferSelect)[];
   initialStacks: (typeof techStacks.$inferSelect)[];
+  initialExperiences: (typeof workExperiences.$inferSelect)[];
   initialServiceSeo: (ServiceSeoOverrides & { packageId: string | null })[];
   siteUrl: string;
 }
@@ -83,6 +86,7 @@ export default function AdminDashboardClient({
   initialAuditLogs,
   initialEducations,
   initialStacks,
+  initialExperiences,
   initialServiceSeo,
   siteUrl,
 }: AdminDashboardClientProps) {
@@ -667,6 +671,7 @@ export default function AdminDashboardClient({
   const tabs: { id: TabId; label: string; icon: typeof Package; badge?: number }[] = [
     { id: "packages", label: "Paket Layanan", icon: Package, badge: initialPackages.length },
     { id: "projects", label: "Proyek", icon: FolderKanban, badge: initialProjects.length },
+    { id: "experience", label: "Pengalaman Kerja", icon: BriefcaseBusiness, badge: initialExperiences.length },
     { id: "certifications", label: "Sertifikasi", icon: Award, badge: initialCertifications.length },
     { id: "education", label: "Pendidikan", icon: GraduationCap, badge: initialEducations.length },
     { id: "tech-stack", label: "Tech Stack", icon: Layers, badge: initialStacks.length },
@@ -1570,6 +1575,7 @@ export default function AdminDashboardClient({
           </form>
         )}
 
+        {activeTab === "experience" && <ExperienceEditor items={initialExperiences} actor={actor} />}
         {activeTab === "education" && <EducationEditor items={initialEducations} actor={actor} />}
         {activeTab === "tech-stack" && <TechStackEditor items={initialStacks} actor={actor} />}
 

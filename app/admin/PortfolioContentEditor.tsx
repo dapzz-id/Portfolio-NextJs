@@ -4,14 +4,20 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { showConfirmDelete, showErrorAlert, showSuccessAlert } from "@/app/lib/swal";
-import type { educations, techStacks } from "@/src/db/schema";
+import type { educations, techStacks, workExperiences } from "@/src/db/schema";
+import {
+  EMPLOYMENT_TYPE_LABELS,
+  employmentTypes,
+  type EmploymentType,
+} from "@/src/lib/experience-options";
 import type { AuthenticatedAdminContext } from "@/src/lib/security/auth";
 import { stackBadgeTones, stackGradientOptions } from "@/src/lib/stack-options";
 import { AdminSectionHeader, adminCard, adminCardGrid, adminPrimaryAction } from "./AdminSectionHeader";
 
 type Education = typeof educations.$inferSelect;
 type TechStack = typeof techStacks.$inferSelect;
-type Section = "education" | "tech-stack";
+type WorkExperience = typeof workExperiences.$inferSelect;
+type Section = "education" | "tech-stack" | "experience";
 type EditorProps<Item> = { items: Item[]; actor: AuthenticatedAdminContext };
 
 const inputClass = "mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-normal text-sm";
@@ -259,6 +265,163 @@ export function TechStackEditor(props: EditorProps<TechStack>) {
           description: form.get("description"),
           gradient: form.get("gradient") || undefined,
           items: form.getAll("badgeName").map((name, index) => ({ name, tone: tones[index] })),
+        };
+      }}
+    />
+  );
+}
+
+export function ExperienceEditor(props: EditorProps<WorkExperience>) {
+  return (
+    <ContentEditor
+      {...props}
+      section="experience"
+      heading="Pengalaman Kerja"
+      singular="Pengalaman Kerja"
+      visibleLimit={24}
+      itemTitle={(item) => `${item.roleTitle} — ${item.companyName}`}
+      itemDetail={(item) =>
+        `${EMPLOYMENT_TYPE_LABELS[item.employmentType as EmploymentType] ?? item.employmentType} • ${item.period} • ${item.location}`
+      }
+      fields={(item) => (
+        <>
+          <label className={labelClass}>
+            Posisi / Jabatan
+            <input
+              name="roleTitle"
+              required
+              minLength={2}
+              maxLength={160}
+              placeholder="Contoh: Full-Stack Software Engineer"
+              defaultValue={item?.roleTitle}
+              className={inputClass}
+            />
+          </label>
+          <label className={labelClass}>
+            Perusahaan / Organisasi
+            <input
+              name="companyName"
+              required
+              minLength={2}
+              maxLength={160}
+              placeholder="Contoh: PT Teknologi Nusantara"
+              defaultValue={item?.companyName}
+              className={inputClass}
+            />
+          </label>
+          <label className={labelClass}>
+            Jenis Pekerjaan
+            <select
+              name="employmentType"
+              defaultValue={item?.employmentType ?? "FULL_TIME"}
+              className={inputClass}
+            >
+              {employmentTypes.map((type) => (
+                <option key={type} value={type}>
+                  {EMPLOYMENT_TYPE_LABELS[type]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={labelClass}>
+            Lokasi &amp; Mode Kerja
+            <input
+              name="location"
+              required
+              minLength={2}
+              maxLength={140}
+              placeholder="Contoh: Jakarta • Hybrid / Remote"
+              defaultValue={item?.location}
+              className={inputClass}
+            />
+          </label>
+          <label className={labelClass}>
+            Periode Kerja
+            <input
+              name="period"
+              required
+              minLength={2}
+              maxLength={80}
+              placeholder="Contoh: Jan 2025 – Sekarang"
+              defaultValue={item?.period}
+              className={inputClass}
+            />
+          </label>
+          <label className={labelClass}>
+            Website Perusahaan (opsional)
+            <input
+              name="companyUrl"
+              type="url"
+              maxLength={512}
+              placeholder="https://..."
+              defaultValue={item?.companyUrl ?? ""}
+              className={inputClass}
+            />
+          </label>
+          <label className="flex items-center gap-2.5 pt-1 text-xs font-semibold sm:col-span-2 cursor-pointer">
+            <input
+              type="checkbox"
+              name="isCurrent"
+              defaultChecked={item?.isCurrent ?? false}
+              className="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            Masih aktif bekerja di posisi ini
+          </label>
+          <label className={`${labelClass} sm:col-span-2`}>
+            Ringkasan Peran &amp; Tanggung Jawab
+            <textarea
+              name="summary"
+              required
+              minLength={10}
+              maxLength={2000}
+              rows={3}
+              placeholder="Jelaskan tanggung jawab utama dan skala sistem yang ditangani..."
+              defaultValue={item?.summary}
+              className={inputClass}
+            />
+          </label>
+          <label className={`${labelClass} sm:col-span-2`}>
+            Poin Pencapaian / Kontribusi Utama (opsional, satu baris per poin)
+            <textarea
+              name="highlights"
+              rows={4}
+              placeholder={"Contoh:\nMemangkas waktu proses absensi hingga 70%\nMerancang arsitektur API dengan RBAC dan audit log"}
+              defaultValue={item?.highlights.join("\n") ?? ""}
+              className={inputClass}
+            />
+          </label>
+          <label className={`${labelClass} sm:col-span-2`}>
+            Teknologi yang Digunakan (opsional, pisahkan dengan koma)
+            <input
+              name="techStack"
+              placeholder="Contoh: Next.js, Go, PostgreSQL, Redis, Nginx"
+              defaultValue={item?.techStack.join(", ") ?? ""}
+              className={inputClass}
+            />
+          </label>
+        </>
+      )}
+      readFields={(form) => {
+        const companyUrlRaw = String(form.get("companyUrl") ?? "").trim();
+        const highlightsRaw = String(form.get("highlights") ?? "");
+        const techStackRaw = String(form.get("techStack") ?? "");
+        return {
+          roleTitle: form.get("roleTitle"),
+          companyName: form.get("companyName"),
+          employmentType: form.get("employmentType"),
+          location: form.get("location"),
+          period: form.get("period"),
+          isCurrent: form.get("isCurrent") === "on",
+          summary: form.get("summary"),
+          highlights: highlightsRaw
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean),
+          techStack: techStackRaw
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean),
+          companyUrl: companyUrlRaw || null,
         };
       }}
     />

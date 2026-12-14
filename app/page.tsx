@@ -1,5 +1,6 @@
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
+import WorkExperience from "./components/WorkExperience";
 import Stack from "./components/Stack";
 import Project from "./components/Project";
 import Packages from "./components/Packages";
@@ -17,6 +18,8 @@ export default async function Home() {
   const sameAs = (data.profile?.socialLinks ?? [])
     .map((s) => s.url)
     .filter((u) => u.startsWith("https://"));
+
+  const latestExperience = data.experiences[0];
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -37,6 +40,14 @@ export default async function Home() {
         url: siteUrl,
         image: `${siteUrl}${data.profile?.avatarUrl?.startsWith("/") ? data.profile.avatarUrl : "/me.jpg"}`,
         sameAs,
+        ...(latestExperience
+          ? {
+              worksFor: {
+                "@type": "Organization",
+                name: latestExperience.companyName,
+              },
+            }
+          : {}),
       },
       {
         "@type": "ProfessionalService",
@@ -79,8 +90,9 @@ export default async function Home() {
           certCount={data.certifications.length}
           packageCount={data.packages.length}
         />
-        <Stack stacks={data.stacks} />
+        <WorkExperience items={data.experiences} />
         <Project items={data.projects} />
+        <Stack stacks={data.stacks} />
         <Packages
           packages={data.packages}
           whatsappNumber={data.profile?.whatsappNumber ?? ""}

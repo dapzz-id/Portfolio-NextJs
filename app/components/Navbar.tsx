@@ -7,8 +7,9 @@ import ThemeToggle from "./themes/Toggle";
 
 const NAV_LINKS = [
   { label: "Beranda", href: "/#home" },
-  { label: "Keahlian", href: "/#tech-stack" },
+  { label: "Pengalaman", href: "/#experience" },
   { label: "Proyek", href: "/#projects" },
+  { label: "Keahlian", href: "/#tech-stack" },
   { label: "Layanan", href: "/layanan" },
   { label: "Sertifikasi", href: "/#certifications" },
   { label: "Kontak", href: "/#contact" },
@@ -42,7 +43,7 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors"
+                className="whitespace-nowrap px-2.5 xl:px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors"
               >
                 {link.label}
               </Link>

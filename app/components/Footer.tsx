@@ -32,6 +32,12 @@ export default function Footer({ fullName, headline }: FooterProps) {
             Layanan &amp; Paket
           </Link>
           <Link
+            href="/#experience"
+            className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+          >
+            Pengalaman
+          </Link>
+          <Link
             href="/#projects"
             className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
           >
