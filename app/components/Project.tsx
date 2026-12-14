@@ -140,11 +140,11 @@ export default function Project({ items }: ProjectProps) {
               </div>
 
               {/* Split Stage Content */}
-              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 p-6 sm:p-8 lg:p-11 items-end">
-                {/* Left Column: Active Project Spotlight */}
+              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-8 lg:gap-10 p-5 sm:p-8 lg:p-11 items-end">
+                {/* Left Column on Desktop, Below Cards on Mobile: Active Project Spotlight */}
                 <div
                   key={`spot-${activeProject.id}`}
-                  className="project-spotlight-anim lg:col-span-5 space-y-5"
+                  className="project-spotlight-anim order-2 lg:order-1 lg:col-span-5 space-y-5"
                 >
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="h-0.5 w-8 rounded-full bg-sky-400" />
@@ -234,8 +234,8 @@ export default function Project({ items }: ProjectProps) {
                   </div>
                 </div>
 
-                {/* Right Column: 2-by-2 Interactive Card Deck & Bottom Reference Bar */}
-                <div className="lg:col-span-7 space-y-6">
+                {/* Right Column on Desktop, Top on Mobile: 2-by-2 Interactive Card Deck & Bottom Reference Bar */}
+                <div className="order-1 lg:order-2 lg:col-span-7 space-y-5 sm:space-y-6">
                   <div
                     key={`deck-${selectedCategory}-${safePage}`}
                     onTouchStart={(e) => {
@@ -251,7 +251,7 @@ export default function Project({ items }: ProjectProps) {
                       if (delta < 0) goNextPage();
                       else goPrevPage();
                     }}
-                    className={`grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 ${
+                    className={`grid grid-cols-2 gap-3 sm:gap-5 ${
                       direction === "next" ? "project-deck-next" : "project-deck-prev"
                     }`}
                   >
@@ -261,7 +261,7 @@ export default function Project({ items }: ProjectProps) {
                       return (
                         <div
                           key={p.id}
-                          className={`group/card relative aspect-[4/3] sm:aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden border transition-all duration-300 ${
+                          className={`group/card relative aspect-[4/5] sm:aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden border transition-all duration-300 ${
                             isActive
                               ? "border-sky-400/90 ring-2 ring-sky-400/70 shadow-2xl shadow-sky-500/20 -translate-y-1"
                               : "border-white/15 opacity-80 hover:opacity-100 hover:-translate-y-1 hover:border-white/35"
@@ -272,14 +272,14 @@ export default function Project({ items }: ProjectProps) {
                               src={p.thumbnailUrl}
                               alt={p.title}
                               fill
-                              sizes="(max-width: 640px) 100vw, 33vw"
+                              sizes="(max-width: 640px) 50vw, 33vw"
                               className="object-cover transition-transform duration-500 group-hover/card:scale-105"
                             />
                           ) : (
                             <div
                               className={`absolute inset-0 bg-linear-to-br ${p.gradient} opacity-75 flex items-center justify-center`}
                             >
-                              <Layers className="size-12 text-white/30" />
+                              <Layers className="size-10 sm:size-12 text-white/30" />
                             </div>
                           )}
 
@@ -295,15 +295,18 @@ export default function Project({ items }: ProjectProps) {
                           />
 
                           {/* Top status / active indicator */}
-                          <div className="pointer-events-none absolute top-3.5 left-3.5 z-10 flex items-center gap-2">
+                          <div className="pointer-events-none absolute top-2.5 left-2.5 sm:top-3.5 sm:left-3.5 z-10 flex items-center gap-2">
                             <span
-                              className={`px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-md border ${
+                              className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[10px] font-bold backdrop-blur-md border ${
                                 isActive
                                   ? "bg-sky-500/90 text-white border-sky-300/60"
                                   : "bg-slate-950/70 text-slate-200 border-white/15"
                               }`}
                             >
-                              {isActive ? "Sedang Dipilih" : "Klik untuk Detail"}
+                              <span className="sm:hidden">{isActive ? "Aktif" : "Pilih"}</span>
+                              <span className="hidden sm:inline">
+                                {isActive ? "Sedang Dipilih" : "Klik untuk Detail"}
+                              </span>
                             </span>
                           </div>
 
@@ -315,19 +318,19 @@ export default function Project({ items }: ProjectProps) {
                                 setPreviewProject(p);
                               }}
                               aria-label={`Perbesar gambar ${p.title}`}
-                              className="absolute top-3 right-3 z-20 inline-flex size-9 items-center justify-center rounded-full bg-slate-950/75 text-white border border-white/20 backdrop-blur-md opacity-90 sm:opacity-0 sm:group-hover/card:opacity-100 hover:bg-blue-600 transition cursor-pointer"
+                              className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-20 inline-flex size-8 sm:size-9 items-center justify-center rounded-full bg-slate-950/75 text-white border border-white/20 backdrop-blur-md opacity-90 sm:opacity-0 sm:group-hover/card:opacity-100 hover:bg-blue-600 transition cursor-pointer"
                             >
-                              <ZoomIn className="size-4" />
+                              <ZoomIn className="size-3.5 sm:size-4" />
                             </button>
                           )}
 
                           {/* Card Bottom Caption */}
-                          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-4 sm:p-5">
-                            <span className="mb-1.5 block h-0.5 w-6 rounded-full bg-sky-400" />
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300 truncate">
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-3 sm:p-5">
+                            <span className="mb-1 sm:mb-1.5 block h-0.5 w-5 sm:w-6 rounded-full bg-sky-400" />
+                            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-sky-300 truncate">
                               {p.category}
                             </p>
-                            <h4 className="mt-0.5 text-base sm:text-lg font-extrabold leading-snug text-white line-clamp-2">
+                            <h4 className="mt-0.5 text-xs sm:text-lg font-extrabold leading-snug text-white line-clamp-2">
                               {p.title}
                             </h4>
                           </div>
@@ -340,16 +343,16 @@ export default function Project({ items }: ProjectProps) {
                       <button
                         type="button"
                         onClick={() => goToPage(1, "next")}
-                        className="aspect-[4/3] sm:aspect-[3/4] rounded-2xl sm:rounded-3xl border border-dashed border-white/20 bg-white/4 hover:bg-white/8 hover:border-sky-400/50 p-6 flex flex-col items-center justify-center text-center gap-3 transition cursor-pointer"
+                        className="aspect-[4/5] sm:aspect-[3/4] rounded-2xl sm:rounded-3xl border border-dashed border-white/20 bg-white/4 hover:bg-white/8 hover:border-sky-400/50 p-4 sm:p-6 flex flex-col items-center justify-center text-center gap-2.5 sm:gap-3 transition cursor-pointer"
                       >
-                        <span className="grid size-12 place-items-center rounded-full border border-white/20 bg-white/10 text-sky-300">
-                          <RotateCcw className="size-5" />
+                        <span className="grid size-10 sm:size-12 place-items-center rounded-full border border-white/20 bg-white/10 text-sky-300">
+                          <RotateCcw className="size-4 sm:size-5" />
                         </span>
                         <div>
-                          <p className="text-sm font-bold text-white">
+                          <p className="text-xs sm:text-sm font-bold text-white">
                             Kembali ke Halaman 01
                           </p>
-                          <p className="mt-1 text-xs text-slate-400">
+                          <p className="mt-1 text-[11px] sm:text-xs text-slate-400">
                             Lihat ulang studi kasus pertama
                           </p>
                         </div>
