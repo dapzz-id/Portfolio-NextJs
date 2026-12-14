@@ -76,7 +76,7 @@ export function JourneyLogoBox({
 
   return (
     <div
-      className={`grid size-13 sm:size-14 shrink-0 place-items-center overflow-hidden rounded-2xl border shadow-sm transition-transform duration-300 group-hover:scale-105 ${
+      className={`grid size-11 sm:size-14 shrink-0 place-items-center overflow-hidden rounded-xl sm:rounded-2xl border shadow-sm transition-transform duration-300 group-hover:scale-105 ${
         showImage
           ? "bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800"
           : toneClass
@@ -106,33 +106,49 @@ export function JourneyFlowConnector({
   nextTarget,
   accentClass = "via-blue-600 dark:via-blue-400",
   centered = false,
+  onClick,
 }: {
   verb: string;
   nextTarget: string;
   accentClass?: string;
   centered?: boolean;
+  onClick?: () => void;
 }) {
+  const pillClasses = `inline-flex max-w-full items-center gap-1.5 sm:gap-2 rounded-full border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-3 py-1 text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-400 shadow-xs ${
+    onClick ? "cursor-pointer hover:border-blue-400 dark:hover:border-blue-600 transition-colors" : ""
+  }`;
+
+  const pillContent = (
+    <>
+      <ArrowDown className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+      <span className="truncate">
+        {verb}{" "}
+        <strong className="font-semibold text-slate-800 dark:text-slate-200">
+          {nextTarget}
+        </strong>
+      </span>
+    </>
+  );
+
   if (centered) {
     return (
       <div
-        aria-hidden="true"
-        className="relative flex flex-col items-center justify-center gap-1.5 py-2.5"
+        aria-hidden={onClick ? undefined : true}
+        className="relative flex flex-col items-center justify-center gap-1 py-2 sm:py-2.5"
       >
-        <div className="relative h-5 w-0.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+        <div className="relative h-4 sm:h-5 w-0.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
           <div
             className={`journey-flow-drop absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-transparent ${accentClass} to-transparent`}
           />
         </div>
-        <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 px-3 py-1 text-xs font-medium text-slate-600 dark:text-slate-400 shadow-xs">
-          <ArrowDown className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
-          <span className="truncate">
-            {verb}{" "}
-            <strong className="font-semibold text-slate-800 dark:text-slate-200">
-              {nextTarget}
-            </strong>
-          </span>
-        </div>
-        <div className="relative h-5 w-0.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+        {onClick ? (
+          <button type="button" onClick={onClick} className={pillClasses}>
+            {pillContent}
+          </button>
+        ) : (
+          <div className={pillClasses}>{pillContent}</div>
+        )}
+        <div className="relative h-4 sm:h-5 w-0.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
           <div
             className={`journey-flow-drop absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-transparent ${accentClass} to-transparent`}
           />
@@ -143,26 +159,24 @@ export function JourneyFlowConnector({
 
   return (
     <div
-      aria-hidden="true"
-      className="relative flex items-center gap-3 py-2.5 pl-6 sm:pl-9"
+      aria-hidden={onClick ? undefined : true}
+      className="relative flex items-center gap-2.5 py-1.5 sm:py-2.5 pl-4 sm:pl-9"
     >
-      <div className="relative flex w-8 justify-center">
-        <div className="relative h-9 w-0.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+      <div className="relative flex w-7 sm:w-8 justify-center shrink-0">
+        <div className="relative h-6 sm:h-8 w-0.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
           <div
-            className={`journey-flow-drop absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-transparent ${accentClass} to-transparent`}
+            className={`journey-flow-drop absolute inset-x-0 top-0 h-3.5 bg-gradient-to-b from-transparent ${accentClass} to-transparent`}
           />
         </div>
       </div>
 
-      <div className="inline-flex min-w-0 items-center gap-2 rounded-full border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 px-3 py-1 text-xs font-medium text-slate-600 dark:text-slate-400 shadow-xs">
-        <ArrowDown className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
-        <span className="truncate">
-          {verb}{" "}
-          <strong className="font-semibold text-slate-800 dark:text-slate-200">
-            {nextTarget}
-          </strong>
-        </span>
-      </div>
+      {onClick ? (
+        <button type="button" onClick={onClick} className={`${pillClasses} min-w-0`}>
+          {pillContent}
+        </button>
+      ) : (
+        <div className={`${pillClasses} min-w-0`}>{pillContent}</div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight, GraduationCap } from "lucide-react";
+import { useRef, useState, type CSSProperties } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GraduationCap } from "lucide-react";
 import type { educations } from "@/src/db/schema";
 import {
   JourneyCardFlowFooter,
@@ -13,29 +13,51 @@ import {
 
 type EducationRow = typeof educations.$inferSelect;
 
-const PAGE_SIZE = 4;
+const PAGE_SIZE = 2;
 
-function pairRows<T>(list: T[]): T[][] {
-  const rows: T[][] = [];
-  for (let i = 0; i < list.length; i += 2) {
-    rows.push(list.slice(i, i + 2));
+function getEducationFlowCopy(items: EducationRow[], fromIndex: number) {
+  const curr = items[fromIndex];
+  const next = items[fromIndex + 1];
+  const hasPriorActive = items.slice(0, fromIndex).some((entry) => entry.isCurrent);
+
+  let verb = "Melanjutkan ke";
+  if (curr.isCurrent && next.isCurrent) {
+    verb = "Menempuh studi juga di";
+  } else if (curr.isCurrent && !next.isCurrent) {
+    verb = "Pernah menempuh studi di";
+  } else if (!curr.isCurrent && next.isCurrent) {
+    verb = hasPriorActive ? "Melanjutkan & aktif juga di" : "Melanjutkan & kini aktif di";
   }
-  return rows;
+
+  return {
+    verb,
+    nextTarget: next.institution,
+  };
 }
 
 export default function Education({ items }: { items: EducationRow[] }) {
   const [page, setPage] = useState(1);
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const touchStartX = useRef<number | null>(null);
+
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * PAGE_SIZE;
   const slice = items.slice(startIndex, startIndex + PAGE_SIZE);
   const containerRef = useJourneyReveal(safePage);
 
+  function toggleExpand(id: string) {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
   function renderCard(
     edu: EducationRow,
     localIndex: number,
-    horizontalNextTarget?: string,
+    horizontalFlow?: { verb: string; nextTarget: string },
   ) {
+    const isExpanded = Boolean(expandedIds[edu.id]);
+    const hasCollapsibleContent = edu.description.length > 140;
+
     return (
       <article
         key={edu.id}
@@ -51,12 +73,13 @@ export default function Education({ items }: { items: EducationRow[] }) {
           }`}
         />
 
-        <div className="flex flex-1 flex-col p-6 sm:p-7">
-          <div className="flex flex-1 flex-col gap-4 sm:flex-row sm:items-start">
+        <div className="flex flex-1 flex-col p-4 sm:p-7 space-y-3">
+          {/* Header Row: Logo stays inline on mobile */}
+          <div className="flex items-start gap-3.5 sm:gap-4">
             <JourneyLogoBox
               logoUrl={edu.logoUrl}
               alt={`Logo ${edu.institution}`}
-              fallbackIcon={<GraduationCap className="size-6 sm:size-7" />}
+              fallbackIcon={<GraduationCap className="size-5 sm:size-7" />}
               toneClass={
                 edu.isCurrent
                   ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/70"
@@ -64,52 +87,83 @@ export default function Education({ items }: { items: EducationRow[] }) {
               }
             />
 
-            <div className="min-w-0 flex-1 flex flex-col space-y-2.5">
-              <div className="flex flex-wrap items-start justify-between gap-2.5">
-                <div className="min-w-0">
-                  {edu.isCurrent && (
-                    <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                        <span className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse" />
-                        Sedang Ditempuh
-                      </span>
-                    </div>
-                  )}
-                  <p className="text-sm font-semibold text-blue-700 dark:text-blue-400">
-                    {edu.highlight}
-                  </p>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white sm:text-xl">
-                    {edu.institution}
-                  </h3>
+            <div className="min-w-0 flex-1">
+              {edu.isCurrent && (
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                    <span className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse" />
+                    Sedang Ditempuh
+                  </span>
                 </div>
+              )}
 
-                <span className="shrink-0 rounded-full border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/80 px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <p className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-400">
+                {edu.highlight}
+              </p>
+
+              <h3 className="text-base sm:text-xl font-bold leading-snug text-slate-900 dark:text-white">
+                {edu.institution}
+              </h3>
+
+              <div className="mt-2">
+                <span className="inline-block rounded-full border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-0.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {edu.period}
                 </span>
               </div>
-
-              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                {edu.description}
-              </p>
-
-              {horizontalNextTarget && (
-                <JourneyCardFlowFooter
-                  verb="Melanjutkan ke"
-                  nextTarget={horizontalNextTarget}
-                />
-              )}
             </div>
           </div>
+
+          <p
+            className={`text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400 ${
+              isExpanded ? "" : "max-lg:line-clamp-2"
+            }`}
+          >
+            {edu.description}
+          </p>
+
+          {hasCollapsibleContent && (
+            <button
+              type="button"
+              onClick={() => toggleExpand(edu.id)}
+              aria-expanded={isExpanded}
+              className="lg:hidden inline-flex items-center gap-1.5 self-start rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 transition cursor-pointer"
+            >
+              {isExpanded ? (
+                <>
+                  <ChevronUp className="size-3.5" />
+                  <span>Ringkas tampilan</span>
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="size-3.5" />
+                  <span>Baca selengkapnya</span>
+                </>
+              )}
+            </button>
+          )}
+
+          {horizontalFlow && (
+            <JourneyCardFlowFooter
+              verb={horizontalFlow.verb}
+              nextTarget={horizontalFlow.nextTarget}
+            />
+          )}
         </div>
       </article>
     );
   }
 
-  const rows = pairRows(slice);
+  const leftItem = slice[0];
+  const rightItem = slice[1];
+  const pairFlow = leftItem && rightItem ? getEducationFlowCopy(items, startIndex) : null;
+  const lastVisibleGlobalIndex = startIndex + slice.length - 1;
+  const nextPageFlow = items[lastVisibleGlobalIndex + 1]
+    ? getEducationFlowCopy(items, lastVisibleGlobalIndex)
+    : null;
 
   return (
     <section id="education" className="scroll-mt-32">
-      <div className="mx-auto max-w-3xl text-center mb-10 md:mb-12">
+      <div className="mx-auto max-w-3xl text-center mb-8 md:mb-12">
         <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-700 dark:text-blue-400">
           Fondasi Akademik
         </p>
@@ -125,63 +179,59 @@ export default function Education({ items }: { items: EducationRow[] }) {
         <p className="mx-auto max-w-4xl rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-600 dark:text-slate-400">
           Data pendidikan belum ditambahkan di dashboard admin.
         </p>
-      ) : slice.length === 1 ? (
-        <div ref={containerRef} className="mx-auto max-w-4xl">
-          {renderCard(slice[0], 0)}
-          {items[startIndex + 1] && (
-            <JourneyFlowConnector
-              centered
-              verb="Melanjutkan ke"
-              nextTarget={items[startIndex + 1].institution}
-              accentClass="via-blue-600 dark:via-blue-400"
-            />
-          )}
-        </div>
       ) : (
-        <div ref={containerRef} className="space-y-1">
-          {rows.map((row, rowIndex) => {
-            const left = row[0];
-            const right = row[1];
-            const rowEndGlobalIndex = startIndex + rowIndex * 2 + row.length - 1;
-            const nextRowTarget = items[rowEndGlobalIndex + 1];
-
-            return (
-              <div key={left.id}>
-                {right ? (
-                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_2.75rem_minmax(0,1fr)] lg:items-stretch">
-                    {renderCard(left, rowIndex * 2, right.institution)}
-                    <div className="lg:hidden">
-                      <JourneyFlowConnector
-                        verb="Melanjutkan ke"
-                        nextTarget={right.institution}
-                        accentClass="via-blue-600 dark:via-blue-400"
-                      />
-                    </div>
-                    <JourneyHorizontalBridge accentClass="via-blue-600 dark:via-blue-400" />
-                    {renderCard(right, rowIndex * 2 + 1)}
-                  </div>
-                ) : (
-                  <div className="mx-auto w-full lg:max-w-[calc(50%-1.375rem)]">
-                    {renderCard(left, rowIndex * 2)}
-                  </div>
-                )}
-
-                {nextRowTarget && (
+        <div
+          ref={containerRef}
+          onTouchStart={(e) => {
+            touchStartX.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (totalPages <= 1) return;
+            const startX = touchStartX.current;
+            const endX = e.changedTouches[0]?.clientX ?? null;
+            touchStartX.current = null;
+            if (startX === null || endX === null) return;
+            const delta = endX - startX;
+            if (Math.abs(delta) < 48) return;
+            if (delta < 0 && safePage < totalPages) setPage(safePage + 1);
+            else if (delta > 0 && safePage > 1) setPage(safePage - 1);
+          }}
+        >
+          {slice.length === 1 ? (
+            <div className="mx-auto max-w-4xl">
+              {renderCard(leftItem, 0)}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_2.75rem_minmax(0,1fr)] lg:items-stretch">
+              {renderCard(leftItem, 0, pairFlow ?? undefined)}
+              {pairFlow && (
+                <div className="lg:hidden">
                   <JourneyFlowConnector
-                    centered
-                    verb="Melanjutkan ke"
-                    nextTarget={nextRowTarget.institution}
+                    verb={pairFlow.verb}
+                    nextTarget={pairFlow.nextTarget}
                     accentClass="via-blue-600 dark:via-blue-400"
                   />
-                )}
-              </div>
-            );
-          })}
+                </div>
+              )}
+              <JourneyHorizontalBridge accentClass="via-blue-600 dark:via-blue-400" />
+              {renderCard(rightItem, 1)}
+            </div>
+          )}
+
+          {nextPageFlow && (
+            <JourneyFlowConnector
+              centered
+              verb={nextPageFlow.verb}
+              nextTarget={nextPageFlow.nextTarget}
+              accentClass="via-blue-600 dark:via-blue-400"
+              onClick={() => setPage(safePage + 1)}
+            />
+          )}
         </div>
       )}
 
       {totalPages > 1 && (
-        <div className="mt-10 flex items-center justify-center gap-4">
+        <div className="mt-8 flex items-center justify-center gap-4">
           <button
             type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -190,7 +240,7 @@ export default function Education({ items }: { items: EducationRow[] }) {
           >
             <ChevronLeft className="size-4" /> Sebelumnya
           </button>
-          <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 tabular-nums">
             Halaman {safePage} / {totalPages}
           </span>
           <button
