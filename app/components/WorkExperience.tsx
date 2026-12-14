@@ -58,7 +58,6 @@ export default function WorkExperience({ items }: { items: WorkExperienceRow[] }
           <div ref={containerRef} className="space-y-0">
             {slice.map((exp, index) => {
               const globalIndex = startIndex + index;
-              const stepLabel = `Tahap ${String(globalIndex + 1).padStart(2, "0")}`;
               const nextExp = items[globalIndex + 1];
               const empType = exp.employmentType as EmploymentType;
               const typeLabel = EMPLOYMENT_TYPE_LABELS[empType] ?? exp.employmentType;
@@ -98,9 +97,6 @@ export default function WorkExperience({ items }: { items: WorkExperienceRow[] }
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0">
                               <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                                <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-slate-700 dark:text-slate-300">
-                                  {stepLabel}
-                                </span>
                                 <span
                                   className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${typeBadgeClass}`}
                                 >
