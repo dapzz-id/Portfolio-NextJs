@@ -70,8 +70,14 @@ export const servicePackageInputSchema = z
     priceLabel: z.string().trim().min(2).max(100),
     estimatedDuration: z.string().trim().min(2).max(80),
     description: z.string().trim().min(10).max(2000),
-    features: z.array(z.string().trim().min(2).max(200)).min(1).max(20),
-    techHighlights: z.array(z.string().trim().min(1).max(60)).min(1).max(15),
+    features: z
+      .array(z.string().trim().min(2, "Setiap fitur minimal 2 karakter.").max(200, "Setiap fitur maksimal 200 karakter."))
+      .min(1, "Minimal 1 fitur harus diisi.")
+      .max(30, "Maksimal 30 fitur per paket."),
+    techHighlights: z
+      .array(z.string().trim().min(1, "Nama teknologi tidak boleh kosong.").max(60, "Nama teknologi maksimal 60 karakter."))
+      .min(1, "Minimal 1 teknologi harus diisi.")
+      .max(30, "Maksimal 30 teknologi per paket."),
     whatsappTemplate: z.string().trim().min(10).max(1000),
     badgeText: z.string().trim().max(60).optional().nullable(),
     isHighlighted: z.boolean().default(false),
@@ -89,7 +95,10 @@ export const projectInputSchema = z
     status: z.enum(["PRODUCTION", "IN_PROGRESS", "CASE_STUDY"]).default("PRODUCTION"),
     summary: z.string().trim().min(10).max(2500),
     impactMetric: z.string().trim().max(PROJECT_IMPACT_MAX_LENGTH).optional().nullable(),
-    techStack: z.array(z.string().trim().min(1).max(60)).min(1).max(20),
+    techStack: z
+      .array(z.string().trim().min(1, "Nama teknologi tidak boleh kosong.").max(60, "Nama teknologi maksimal 60 karakter."))
+      .min(1, "Minimal 1 teknologi harus diisi.")
+      .max(30, "Maksimal 30 teknologi per proyek."),
     gradient: z.string().trim().min(3).max(100).default("from-blue-500 to-cyan-400"),
     thumbnailUrl: safeUrlSchema.optional().nullable(),
     githubUrl: safeUrlSchema.optional().nullable(),
