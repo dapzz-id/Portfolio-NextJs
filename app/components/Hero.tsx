@@ -1,3 +1,4 @@
+import Image from "next/image";
 import {
   ArrowRight,
   Download,
@@ -38,6 +39,22 @@ export default function Hero({ profile, projectCount, certCount, packageCount }:
     <section id="home" className="scroll-mt-32 space-y-12">
       <div className="flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-14">
         <div className="flex-1 text-center lg:text-left max-w-2xl lg:max-w-none">
+          <div className="mb-6 flex justify-center lg:hidden">
+            <div className="size-32 sm:size-36 rounded-3xl p-1 bg-linear-to-br from-blue-600 via-indigo-500 to-cyan-400 shadow-xl shadow-blue-600/20">
+              <div className="h-full w-full overflow-hidden rounded-[1.35rem] bg-slate-100 dark:bg-slate-800">
+                <Image
+                  src={profile.avatarUrl || "/me.jpg"}
+                  alt={profile.fullName}
+                  width={144}
+                  height={144}
+                  sizes="(max-width: 640px) 128px, 144px"
+                  priority
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
+          </div>
+
           <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-3">
             {profile.headline}
           </p>
