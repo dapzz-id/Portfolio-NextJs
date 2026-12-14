@@ -37,8 +37,7 @@ function calculateDynamicAge(year: number, month: number, day: number): number {
 function rubberBand(offset: number, maxStretch: number): number {
   const abs = Math.abs(offset);
   if (abs === 0) return 0;
-  const damped = (abs * maxStretch) / (abs + maxStretch * 0.55);
-  return Math.sign(offset) * damped;
+  return Math.sign(offset) * maxStretch * Math.tanh(abs / maxStretch);
 }
 
 const IDENTITY_BACK = {
@@ -132,39 +131,39 @@ export default function LanyardCard({
           p.omegaX = 0;
         } else {
           // Under-damped horizontal pendulum spring
-          const kX = 145;
-          const dX = 6.8;
+          const kX = 135;
+          const dX = 5.8;
           const ax = -kX * p.x - dX * p.vx;
           p.vx += ax * dt;
           p.x += p.vx * dt;
 
           // Under-damped vertical elastic strap bounce ("mantul")
-          const kY = 250;
-          const dY = 9.4;
+          const kY = 235;
+          const dY = 7.6;
           const ay = -kY * p.y - dY * p.vy;
           p.vy += ay * dt;
           p.y += p.vy * dt;
 
-          // Swivel torsion spring toward target 180-deg multiple
+          // Swivel torsion spring toward starting/target 180-deg face (twists backward mid-air, untwists back with bounce)
           const targetRy = p.flipTurns * 180;
-          const kRy = 115;
-          const dRy = 6.2;
+          const kRy = 74;
+          const dRy = 4.9;
           const aRy = -kRy * (p.ry - targetRy) - dRy * p.omegaY;
           p.omegaY += aRy * dt;
           p.ry += p.omegaY * dt;
 
           // Pendulum tilt coupled to horizontal displacement & velocity
-          const targetRz = Math.max(-22, Math.min(22, -p.x * 0.095 - p.vx * 0.012));
-          const kRz = 210;
-          const dRz = 11;
+          const targetRz = Math.max(-24, Math.min(24, -p.x * 0.1 - p.vx * 0.014));
+          const kRz = 195;
+          const dRz = 9.5;
           const aRz = -kRz * (p.rz - targetRz) - dRz * p.omegaZ;
           p.omegaZ += aRz * dt;
           p.rz += p.omegaZ * dt;
 
           // Forward/backward pitch coupled to vertical bounce
-          const targetRx = Math.max(-16, Math.min(16, p.y * 0.08 + p.vy * 0.012));
-          const kRx = 200;
-          const dRx = 11;
+          const targetRx = Math.max(-20, Math.min(20, p.y * 0.085 + p.vy * 0.014));
+          const kRx = 165;
+          const dRx = 7.5;
           const aRx = -kRx * (p.rx - targetRx) - dRx * p.omegaX;
           p.omegaX += aRx * dt;
           p.rx += p.omegaX * dt;
@@ -302,13 +301,13 @@ export default function LanyardCard({
       p.maxDragTravel = travel;
     }
 
-    p.x = rubberBand(rawDx, 145);
-    p.y = rawDy < 0 ? rubberBand(rawDy, 52) : rubberBand(rawDy, 175);
-    p.rz = Math.max(-24, Math.min(24, -p.x * 0.11));
-    p.rx = Math.max(-18, Math.min(18, p.y * 0.08));
+    p.x = rubberBand(rawDx, 165);
+    p.y = rawDy < 0 ? rubberBand(rawDy, 58) : rubberBand(rawDy, 195);
+    p.rz = Math.max(-26, Math.min(26, -p.x * 0.12));
+    p.rx = Math.max(-20, Math.min(20, p.y * 0.085));
     // Natural swivel twist while pulling the card sideways
-    p.ry = p.dragStartRy + Math.max(-75, Math.min(75, rawDx * 0.42));
-    p.omegaY = Math.max(-650, Math.min(650, stepVx * 0.25));
+    p.ry = p.dragStartRy + Math.max(-85, Math.min(85, rawDx * 0.45));
+    p.omegaY = Math.max(-700, Math.min(700, stepVx * 0.25));
   };
 
   const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -326,25 +325,34 @@ export default function LanyardCard({
     const dx = e.clientX - p.startClientX;
     const dy = e.clientY - p.startClientY;
     const speed = Math.hypot(p.releaseVx, p.releaseVy);
-    const clampedVx = Math.max(-1200, Math.min(1200, p.releaseVx * 0.55));
-    const clampedVy = Math.max(-1100, Math.min(1100, p.releaseVy * 0.55));
+    const clampedVx = Math.max(-1250, Math.min(1250, p.releaseVx * 0.58));
+    const clampedVy = Math.max(-1150, Math.min(1150, p.releaseVy * 0.58));
 
     if (p.maxDragTravel < 7) {
-      // Clean click/tap -> hop & flip card to show the other side
+      // Clean click/tap -> hop & flip card permanently to inspect the other side
       flipWithBounce(1);
       return;
     }
 
     p.vx = clampedVx;
     p.vy = clampedVy;
+    // Elastic snap kick upward after stretching down so bounce feels snappy
+    if (p.y > 24) {
+      p.vy -= Math.min(360, p.y * 2.1);
+      p.omegaX -= Math.min(180, p.y * 0.9);
+    }
 
-    // Pulling strongly or flicking triggers a realistic swivel spin + snap-back bounce
-    const pulledHard = p.maxDragTravel > 46 || Math.abs(dy) > 38 || speed > 240;
-    if (pulledHard) {
-      const spinDir = Math.abs(dx) > 12 ? Math.sign(dx) : Math.abs(p.releaseVx) > 20 ? Math.sign(p.releaseVx) : 1;
-      p.flipTurns += spinDir;
-      p.omegaY += spinDir * Math.min(1250, 560 + speed * 0.55 + p.maxDragTravel * 2.2);
-      setIsBackSide(Math.abs(p.flipTurns) % 2 === 1);
+    // Pulling or flicking whips the swivel backward mid-air ("kebalik") then untwists back to starting face
+    const pulledForSpin = p.maxDragTravel > 38 || Math.abs(dy) > 32 || speed > 210;
+    if (pulledForSpin) {
+      const spinDir =
+        Math.abs(dx) > 12
+          ? Math.sign(dx)
+          : Math.abs(p.releaseVx) > 20
+            ? Math.sign(p.releaseVx)
+            : 1;
+      const impulse = Math.min(2100, 980 + speed * 0.65 + p.maxDragTravel * 4.5);
+      p.omegaY += spinDir * impulse;
     }
 
     startLoopRef.current();
@@ -357,18 +365,28 @@ export default function LanyardCard({
   const leftStrapPath = useTransform([claspX, claspY, rotateY], ([cx, cy, ry]) => {
     const tx = Number(cx);
     const ty = Number(cy);
+    const offsetY = ty - 118;
     const halfSpread = 8 * Math.cos((Number(ry) * Math.PI) / 180);
-    const ctrlX = 168 + (tx - 200) * 0.32;
-    const ctrlY = Math.max(0, ty * 0.54);
+    const tension = offsetY > 0 ? Math.min(1, offsetY / 130) : 0;
+    const slack = offsetY < 0 ? Math.min(26, -offsetY * 0.55) : 0;
+    const tautMidX = (164 + (tx - halfSpread)) * 0.5;
+    const relaxedCtrlX = 168 + (tx - 200) * 0.34 - slack;
+    const ctrlX = relaxedCtrlX + (tautMidX - relaxedCtrlX) * tension;
+    const ctrlY = Math.max(8, ty * (0.54 - tension * 0.04) + slack * 0.35);
     return `M 164 0 Q ${ctrlX} ${ctrlY} ${tx - halfSpread} ${ty}`;
   });
 
   const rightStrapPath = useTransform([claspX, claspY, rotateY], ([cx, cy, ry]) => {
     const tx = Number(cx);
     const ty = Number(cy);
+    const offsetY = ty - 118;
     const halfSpread = 8 * Math.cos((Number(ry) * Math.PI) / 180);
-    const ctrlX = 232 + (tx - 200) * 0.32;
-    const ctrlY = Math.max(0, ty * 0.54);
+    const tension = offsetY > 0 ? Math.min(1, offsetY / 130) : 0;
+    const slack = offsetY < 0 ? Math.min(26, -offsetY * 0.55) : 0;
+    const tautMidX = (236 + (tx + halfSpread)) * 0.5;
+    const relaxedCtrlX = 232 + (tx - 200) * 0.34 + slack;
+    const ctrlX = relaxedCtrlX + (tautMidX - relaxedCtrlX) * tension;
+    const ctrlY = Math.max(8, ty * (0.54 - tension * 0.04) + slack * 0.35);
     return `M 236 0 Q ${ctrlX} ${ctrlY} ${tx + halfSpread} ${ty}`;
   });
 
@@ -445,6 +463,7 @@ export default function LanyardCard({
           rotateX,
           rotateY,
           scale,
+          transformOrigin: "50% 0%",
           transformStyle: "preserve-3d",
           touchAction: "none",
         }}
@@ -633,16 +652,16 @@ export default function LanyardCard({
 
           <div className="mt-2 pt-2 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
             <span>ENG-ID // {currentYear}</span>
-            <span>KLIK / TARIK UNTUK BALIK</span>
+            <span>KLIK UNTUK BALIK</span>
           </div>
         </div>
       </motion.div>
 
       {/* Interactive Drag & Flip Hint */}
-      <div className="mt-4 flex items-center gap-2.5">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-400">
           <GripHorizontal className="w-3.5 h-3.5" />
-          <span>Tarik &amp; ayunkan kartu ID</span>
+          <span>Tarik untuk mantul</span>
         </div>
         <button
           type="button"
@@ -650,7 +669,7 @@ export default function LanyardCard({
           className="inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 hover:border-blue-400 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:text-blue-400 transition cursor-pointer"
         >
           <RefreshCw className="w-3 h-3" />
-          <span>{isBackSide ? "Lihat Depan" : "Balik Kartu"}</span>
+          <span>{isBackSide ? "Lihat Sisi Depan" : "Lihat Identitas Belakang"}</span>
         </button>
       </div>
     </div>
