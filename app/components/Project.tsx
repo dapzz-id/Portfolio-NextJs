@@ -194,40 +194,44 @@ export default function Project({ items }: ProjectProps) {
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
-                    {activeProject.liveDemoUrl && (
-                      <a
-                        href={activeProject.liveDemoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Lihat Live Sistem ${activeProject.title}`}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-xs sm:text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-colors"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                        <span>Lihat Live Sistem</span>
-                      </a>
-                    )}
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 pt-2">
+                    {(activeProject.liveDemoUrl || activeProject.githubUrl) && (
+                      <div className="flex w-full items-center gap-2.5 sm:contents">
+                        {activeProject.liveDemoUrl && (
+                          <a
+                            href={activeProject.liveDemoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Lihat Live Sistem ${activeProject.title}`}
+                            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap px-3 sm:px-4 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-xs sm:text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-colors"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                            <span>Lihat Live Sistem</span>
+                          </a>
+                        )}
 
-                    {activeProject.githubUrl && (
-                      <a
-                        href={activeProject.githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Kode Sumber ${activeProject.title}`}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/18 border border-white/20 text-xs sm:text-sm font-semibold text-white transition-colors"
-                      >
-                        <FaGithub className="text-base" />
-                        <span>Kode Sumber</span>
-                      </a>
+                        {activeProject.githubUrl && (
+                          <a
+                            href={activeProject.githubUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Kode Sumber ${activeProject.title}`}
+                            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap px-3 sm:px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/18 border border-white/20 text-xs sm:text-sm font-semibold text-white transition-colors"
+                          >
+                            <FaGithub className="text-sm sm:text-base shrink-0" />
+                            <span>Kode Sumber</span>
+                          </a>
+                        )}
+                      </div>
                     )}
 
                     {activeProject.thumbnailUrl && (
                       <button
                         type="button"
                         onClick={() => setPreviewProject(activeProject)}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/25 hover:border-white/50 hover:bg-white/10 text-xs sm:text-sm font-semibold text-slate-100 transition-colors cursor-pointer"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-white/25 hover:border-white/50 hover:bg-white/10 text-xs sm:text-sm font-semibold text-slate-100 transition-colors cursor-pointer"
                       >
-                        <ZoomIn className="w-4 h-4" />
+                        <ZoomIn className="w-4 h-4 shrink-0" />
                         <span>Perbesar Gambar</span>
                       </button>
                     )}
