@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./components/themes/Provider";
+import ConstellationBackground from "./components/ui/ConstellationBackground";
 import CursorGlow from "./components/ui/CursorGlow";
 import { getCanonicalSiteUrl } from "@/src/lib/seo";
 
@@ -88,6 +89,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         className={`${spaceGrotesk.className} antialiased transition-colors duration-300 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50`}
       >
         <ThemeProvider>
+          <ConstellationBackground />
           <CursorGlow />
           {children}
         </ThemeProvider>
