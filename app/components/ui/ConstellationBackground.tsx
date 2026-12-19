@@ -63,9 +63,9 @@ export default function ConstellationBackground() {
     };
 
     const buildStars = () => {
-      const targetCount = width < 640 ? 28 : width < 1024 ? 44 : 68;
-      linkDist = width < 640 ? 115 : width < 1024 ? 135 : 155;
-      mouseLinkDist = width < 1024 ? 140 : 175;
+      const targetCount = width < 640 ? 32 : width < 1024 ? 50 : 76;
+      linkDist = width < 640 ? 130 : width < 1024 ? 155 : 175;
+      mouseLinkDist = width < 1024 ? 160 : 195;
 
       const next: StarNode[] = [];
       for (let i = 0; i < targetCount; i++) {
@@ -112,10 +112,10 @@ export default function ConstellationBackground() {
 
       const isDark = document.documentElement.classList.contains("dark");
       const palette = isDark ? DARK_STAR_RGB : LIGHT_STAR_RGB;
-      const lineRgb = isDark ? "96, 165, 250" : "59, 130, 246";
-      const pointerLineRgb = isDark ? "56, 189, 248" : "79, 70, 229";
-      const maxLineAlpha = isDark ? 0.25 : 0.21;
-      const maxPointerAlpha = isDark ? 0.38 : 0.3;
+      const lineRgb = isDark ? "125, 211, 252" : "37, 99, 235";
+      const pointerLineRgb = isDark ? "186, 230, 253" : "67, 56, 202";
+      const maxLineAlpha = isDark ? 0.58 : 0.42;
+      const maxPointerAlpha = isDark ? 0.75 : 0.58;
 
       const pad = 24;
       const count = stars.length;
@@ -138,7 +138,7 @@ export default function ConstellationBackground() {
       const linkDistSq = linkDist * linkDist;
       const mouseDistSq = mouseLinkDist * mouseLinkDist;
 
-      ctx.lineWidth = isDark ? 0.85 : 0.9;
+      ctx.lineWidth = isDark ? 1.15 : 1.1;
 
       // Draw constellation edges between nearby stars
       for (let i = 0; i < count; i++) {
@@ -152,7 +152,7 @@ export default function ConstellationBackground() {
 
           if (distSq < linkDistSq) {
             const ratio = 1 - Math.sqrt(distSq) / linkDist;
-            const alpha = ratio * ratio * maxLineAlpha;
+            const alpha = Math.pow(ratio, 1.2) * maxLineAlpha;
             ctx.strokeStyle = `rgba(${lineRgb}, ${alpha.toFixed(3)})`;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
@@ -169,11 +169,13 @@ export default function ConstellationBackground() {
           if (mDistSq < mouseDistSq) {
             const mRatio = 1 - Math.sqrt(mDistSq) / mouseLinkDist;
             const mAlpha = mRatio * maxPointerAlpha;
+            ctx.lineWidth = isDark ? 1.35 : 1.25;
             ctx.strokeStyle = `rgba(${pointerLineRgb}, ${mAlpha.toFixed(3)})`;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(pointer.x, pointer.y);
             ctx.stroke();
+            ctx.lineWidth = isDark ? 1.15 : 1.1;
           }
         }
       }
@@ -183,13 +185,13 @@ export default function ConstellationBackground() {
         const s = stars[i];
         const rgb = palette[s.tint];
         const twinkle = 0.65 + 0.35 * Math.sin(s.phase);
-        const coreAlpha = (isDark ? 0.82 : 0.72) * twinkle;
+        const coreAlpha = (isDark ? 0.95 : 0.85) * twinkle;
 
         if (s.isAnchor) {
-          const haloAlpha = (isDark ? 0.17 : 0.14) * twinkle;
+          const haloAlpha = (isDark ? 0.28 : 0.2) * twinkle;
           ctx.fillStyle = `rgba(${rgb}, ${haloAlpha.toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(s.x, s.y, s.radius * 2.9, 0, Math.PI * 2);
+          ctx.arc(s.x, s.y, s.radius * 3.1, 0, Math.PI * 2);
           ctx.fill();
         }
 
