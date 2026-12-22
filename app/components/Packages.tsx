@@ -166,36 +166,6 @@ export default function Packages({ packages, whatsappNumber }: PackagesProps) {
             </div>
           )}
 
-          {/* Mobile Package Quick-Jump Pills */}
-          {filtered.length > 1 && (
-            <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto pb-1 mb-1 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {filtered.map((pkg, index) => {
-                const isActive = index === safeActiveIndex;
-                return (
-                  <button
-                    key={pkg.id}
-                    type="button"
-                    onClick={() => scrollToPackage(index)}
-                    className={`shrink-0 inline-flex items-center gap-1.5 min-h-8 px-3 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
-                      isActive
-                        ? "bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-600/20"
-                        : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
-                    }`}
-                  >
-                    {pkg.isHighlighted && (
-                      <span
-                        className={`size-1.5 rounded-full ${
-                          isActive ? "bg-amber-300" : "bg-blue-500"
-                        }`}
-                      />
-                    )}
-                    <span className="max-w-[11rem] truncate">{pkg.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
           {/* Unified Horizontal Snap Carousel (mobile/tablet) -> 3-column Grid (lg+) */}
           <div
             ref={trackRef}

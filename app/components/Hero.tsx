@@ -54,28 +54,7 @@ export default function Hero({ profile, projectCount, certCount, packageCount }:
                 />
               </div>
             </div>
-            {profile.availabilityText && (
-              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-200/80 dark:border-emerald-800/70 bg-emerald-50/90 dark:bg-emerald-950/60 px-3 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                <span
-                  className={`size-1.5 shrink-0 rounded-full ${
-                    profile.isAvailable ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
-                  }`}
-                />
-                <span className="truncate">{profile.availabilityText}</span>
-              </span>
-            )}
           </div>
-
-          {profile.availabilityText && (
-            <div className="hidden lg:inline-flex items-center gap-2 rounded-full border border-emerald-200/80 dark:border-emerald-800/70 bg-emerald-50/90 dark:bg-emerald-950/60 px-3.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 mb-3">
-              <span
-                className={`size-2 shrink-0 rounded-full ${
-                  profile.isAvailable ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
-                }`}
-              />
-              <span>{profile.availabilityText}</span>
-            </div>
-          )}
 
           <p className="text-[11px] sm:text-sm font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-2 sm:mb-3">
             {profile.headline}
