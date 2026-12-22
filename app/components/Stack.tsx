@@ -73,9 +73,6 @@ export default function Stack({ stacks }: StackProps) {
         <h2 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white">
           Arsitektur &amp; Tech Stack Produksi
         </h2>
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400 md:hidden">
-          Geser atau pilih kategori untuk menjelajahi keahlian teknis produksi.
-        </p>
       </div>
 
       {stacks.length === 0 ? (
@@ -84,29 +81,6 @@ export default function Stack({ stacks }: StackProps) {
         </div>
       ) : (
         <>
-          {/* Mobile Quick-Jump Category Pills */}
-          {stacks.length > 1 && (
-            <div className="md:hidden flex items-center gap-1.5 overflow-x-auto pb-1 mb-3.5 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto">
-              {stacks.map((stack, index) => {
-                const isActive = index === safeActive;
-                return (
-                  <button
-                    key={stack.id}
-                    type="button"
-                    onClick={() => scrollToCard(index)}
-                    className={`shrink-0 min-h-8 px-3 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
-                      isActive
-                        ? "bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-600/20"
-                        : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
-                    }`}
-                  >
-                    {stack.title}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
           {/* Unified Horizontal Snap Carousel (mobile) -> Centered / Multi-column Grid (md+) */}
           <div
             ref={trackRef}
