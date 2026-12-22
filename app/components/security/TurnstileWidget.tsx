@@ -10,6 +10,7 @@ declare global {
         options: {
           sitekey: string;
           action: string;
+          size?: "normal" | "flexible" | "compact";
           theme?: "light" | "dark" | "auto";
           callback: (token: string) => void;
           "expired-callback"?: () => void;
@@ -82,9 +83,12 @@ export default function TurnstileWidget({
       if (widgetIdRef.current) {
         window.turnstile.remove(widgetIdRef.current);
       }
+      const width = containerRef.current.clientWidth;
+      const widgetSize = width > 0 && width < 296 ? "compact" : "flexible";
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
         action,
+        size: widgetSize,
         theme: "auto",
         callback: (token: string) => {
           onVerify(token);
@@ -152,8 +156,8 @@ export default function TurnstileWidget({
   }
 
   return (
-    <div ref={wrapperRef} className="min-h-16 flex items-center justify-center">
-      <div ref={containerRef} />
+    <div ref={wrapperRef} className="w-full min-h-[68px]">
+      <div ref={containerRef} className="block w-full min-h-[65px]" />
     </div>
   );
 }
