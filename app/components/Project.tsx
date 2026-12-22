@@ -99,7 +99,7 @@ export default function Project({ items }: ProjectProps) {
         </div>
       ) : (
         <>
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 mb-6 sm:mb-8 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 mb-6 sm:mb-8 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto sm:[&>*:first-child]:ml-0 sm:[&>*:last-child]:mr-0">
             {categories.map((cat) => {
               const active = selectedCategory === cat;
               return (
@@ -285,9 +285,11 @@ export default function Project({ items }: ProjectProps) {
                       if (delta < 0) goNextPage();
                       else goPrevPage();
                     }}
-                    className={`grid grid-cols-2 gap-3 sm:gap-5 ${
-                      direction === "next" ? "project-deck-next" : "project-deck-prev"
-                    }`}
+                    className={`${
+                      paginated.length === 1 && totalPages === 1
+                        ? "grid grid-cols-1 max-w-[15rem] sm:max-w-xs mx-auto"
+                        : "grid grid-cols-2 gap-3 sm:gap-5"
+                    } ${direction === "next" ? "project-deck-next" : "project-deck-prev"}`}
                   >
                     {paginated.map((p) => {
                       const isActive = p.id === activeProject.id;

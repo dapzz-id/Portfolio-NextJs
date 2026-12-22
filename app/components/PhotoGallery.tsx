@@ -567,7 +567,7 @@ export default function PhotoGallery({ items }: { items: GalleryPhotoRow[] }) {
         <div className="space-y-6">
           {/* Swipeable Category Chips */}
           {categories.length > 2 && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto sm:[&>*:first-child]:ml-0 sm:[&>*:last-child]:mr-0">
               {categories.map((cat) => {
                 const active = selectedCategory === cat;
                 const count =
@@ -642,7 +642,7 @@ export default function PhotoGallery({ items }: { items: GalleryPhotoRow[] }) {
                 return (
                   <article
                     key={photo.id}
-                    className="overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-md"
+                    className="mx-auto w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-md"
                   >
                     <button
                       type="button"
@@ -710,17 +710,29 @@ export default function PhotoGallery({ items }: { items: GalleryPhotoRow[] }) {
           <div
             className={`${
               mobileLayout === "feed" ? "hidden sm:grid" : "grid"
-            } grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5`}
+            } ${
+              visiblePhotos.length === 1
+                ? "grid-cols-1 max-w-[17rem] sm:max-w-sm mx-auto"
+                : visiblePhotos.length === 2
+                  ? "grid-cols-2 max-w-2xl mx-auto"
+                  : visiblePhotos.length === 3
+                    ? "grid-cols-2 lg:grid-cols-3 lg:max-w-5xl lg:mx-auto"
+                    : "grid-cols-2 lg:grid-cols-4"
+            } gap-2.5 sm:gap-4 lg:gap-5`}
           >
             {visiblePhotos.map((photo, idx) => {
               const isFailed = Boolean(failedIds[photo.id]);
+              const centerOddThird =
+                visiblePhotos.length === 3 && idx === 2
+                  ? "col-span-2 max-w-[calc(50%-0.3125rem)] mx-auto sm:max-w-[calc(50%-0.5rem)] lg:col-span-1 lg:max-w-none lg:mx-0"
+                  : "";
               return (
                 <button
                   key={photo.id}
                   type="button"
                   onClick={() => setActiveIndex(idx)}
                   aria-label={`Lihat foto ${photo.title}`}
-                  className="group relative aspect-[4/5] sm:aspect-[4/3] w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 text-left shadow-sm hover:shadow-xl hover:border-blue-400/60 transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className={`group relative aspect-[4/5] sm:aspect-[4/3] w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 text-left shadow-sm hover:shadow-xl hover:border-blue-400/60 transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${centerOddThird}`}
                 >
                   {isFailed ? (
                     <div className="grid h-full w-full place-items-center bg-slate-100 dark:bg-slate-900 text-slate-400">

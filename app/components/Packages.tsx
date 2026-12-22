@@ -145,7 +145,7 @@ export default function Packages({ packages, whatsappNumber }: PackagesProps) {
       ) : (
         <>
           {categories.length > 2 && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 mb-4 sm:mb-10 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 mb-4 sm:mb-10 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto sm:[&>*:first-child]:ml-0 sm:[&>*:last-child]:mr-0">
               {categories.map((cat) => {
                 const active = selectedCategory === cat;
                 return (
@@ -166,23 +166,33 @@ export default function Packages({ packages, whatsappNumber }: PackagesProps) {
             </div>
           )}
 
-          {/* Unified Horizontal Snap Carousel (mobile/tablet) -> 3-column Grid (lg+) */}
+          {/* Unified Horizontal Snap Carousel (mobile/tablet) -> Centered / 3-column Grid (lg+) */}
           <div
             ref={trackRef}
             onScroll={handleTrackScroll}
-            className="flex overflow-x-auto snap-x snap-mandatory gap-4 pt-4 pb-3 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:px-0 lg:pt-2 lg:pb-0 lg:grid lg:grid-cols-3 lg:gap-6 xl:gap-8 lg:overflow-visible items-stretch"
+            className={
+              filtered.length === 1
+                ? "flex justify-center pt-4 pb-1"
+                : filtered.length === 2
+                  ? "flex overflow-x-auto snap-x snap-mandatory gap-4 pt-4 pb-3 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto lg:[&>*:first-child]:ml-0 lg:[&>*:last-child]:mr-0 lg:mx-auto lg:max-w-4xl lg:px-0 lg:pt-2 lg:pb-0 lg:grid lg:grid-cols-2 lg:gap-6 xl:gap-8 lg:overflow-visible items-stretch"
+                  : "flex overflow-x-auto snap-x snap-mandatory gap-4 pt-4 pb-3 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:px-0 lg:pt-2 lg:pb-0 lg:grid lg:grid-cols-3 lg:gap-6 xl:gap-8 lg:overflow-visible items-stretch"
+            }
           >
             {filtered.map((pkg, index) => {
               const isExpanded = Boolean(expandedPkgIds[pkg.id]);
               const hiddenFeatureCount = Math.max(0, pkg.features.length - 3);
               const hiddenTechCount = Math.max(0, pkg.techHighlights.length - 4);
+              const widthClass =
+                filtered.length === 1
+                  ? "w-full max-w-[23rem] sm:max-w-md mx-auto"
+                  : "w-[86vw] max-w-[22rem] shrink-0 snap-center sm:w-[23rem] lg:w-auto lg:max-w-none lg:shrink";
               return (
                 <div
                   key={pkg.id}
                   ref={(el) => {
                     cardRefs.current[index] = el;
                   }}
-                  className={`relative w-[86vw] max-w-[22rem] shrink-0 snap-center sm:w-[23rem] lg:w-auto lg:max-w-none lg:shrink rounded-3xl p-5 sm:p-7 xl:p-8 flex flex-col justify-between transition-all duration-300 lg:hover:-translate-y-1.5 ${
+                  className={`relative ${widthClass} rounded-3xl p-5 sm:p-7 xl:p-8 flex flex-col justify-between transition-all duration-300 lg:hover:-translate-y-1.5 ${
                     pkg.isHighlighted
                       ? "bg-slate-900 dark:bg-slate-900 text-white border-2 border-blue-500 shadow-2xl shadow-blue-600/20"
                       : "bg-white dark:bg-slate-900/80 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-800 shadow-xl"

@@ -141,23 +141,29 @@ export default function Certification({ items }: { items: CertRow[] }) {
         <>
           {/* Mobile Horizontal Snap Carousel */}
           <div className="md:hidden">
-            <div
-              ref={mobileTrackRef}
-              onScroll={handleMobileScroll}
-              className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {items.map((cert, index) => (
-                <div
-                  key={cert.id}
-                  ref={(el) => {
-                    mobileCardRefs.current[index] = el;
-                  }}
-                  className="w-[84vw] max-w-[20.5rem] shrink-0 snap-center"
-                >
-                  {renderCard(cert)}
-                </div>
-              ))}
-            </div>
+            {items.length === 1 ? (
+              <div className="flex justify-center">
+                <div className="w-full max-w-[23rem] mx-auto">{renderCard(items[0])}</div>
+              </div>
+            ) : (
+              <div
+                ref={mobileTrackRef}
+                onScroll={handleMobileScroll}
+                className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {items.map((cert, index) => (
+                  <div
+                    key={cert.id}
+                    ref={(el) => {
+                      mobileCardRefs.current[index] = el;
+                    }}
+                    className="w-[84vw] max-w-[20.5rem] shrink-0 snap-center"
+                  >
+                    {renderCard(cert)}
+                  </div>
+                ))}
+              </div>
+            )}
 
             {items.length > 1 && (
               <div className="mt-3 flex items-center gap-3">
@@ -199,11 +205,15 @@ export default function Certification({ items }: { items: CertRow[] }) {
 
           {/* Desktop Paginated 2-Column Grid */}
           <div className="hidden md:block">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {paginated.map((cert) => (
-                <div key={cert.id}>{renderCard(cert)}</div>
-              ))}
-            </div>
+            {paginated.length === 1 ? (
+              <div className="max-w-xl mx-auto">{renderCard(paginated[0])}</div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {paginated.map((cert) => (
+                  <div key={cert.id}>{renderCard(cert)}</div>
+                ))}
+              </div>
+            )}
 
             {totalPages > 1 && (
               <div className="flex items-center justify-center gap-3 mt-8">

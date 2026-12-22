@@ -86,7 +86,7 @@ export default function Stack({ stacks }: StackProps) {
         <>
           {/* Mobile Quick-Jump Category Pills */}
           {stacks.length > 1 && (
-            <div className="md:hidden flex items-center gap-1.5 overflow-x-auto pb-1 mb-3.5 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="md:hidden flex items-center gap-1.5 overflow-x-auto pb-1 mb-3.5 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto">
               {stacks.map((stack, index) => {
                 const isActive = index === safeActive;
                 return (
@@ -107,11 +107,17 @@ export default function Stack({ stacks }: StackProps) {
             </div>
           )}
 
-          {/* Unified Horizontal Snap Carousel (mobile) -> Multi-column Grid (md+) */}
+          {/* Unified Horizontal Snap Carousel (mobile) -> Centered / Multi-column Grid (md+) */}
           <div
             ref={trackRef}
             onScroll={handleTrackScroll}
-            className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-6 md:overflow-visible"
+            className={
+              stacks.length === 1
+                ? "flex justify-center"
+                : stacks.length === 2
+                  ? "flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto md:[&>*:first-child]:ml-0 md:[&>*:last-child]:mr-0 md:mx-auto md:max-w-4xl md:px-0 md:pb-0 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible"
+                  : "flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-2 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-6 md:overflow-visible"
+            }
           >
             {stacks.map((stack, index) => (
               <div
@@ -119,7 +125,11 @@ export default function Stack({ stacks }: StackProps) {
                 ref={(el) => {
                   cardRefs.current[index] = el;
                 }}
-                className="w-[84vw] max-w-[20.5rem] shrink-0 snap-center md:w-auto md:max-w-none md:shrink"
+                className={
+                  stacks.length === 1
+                    ? "w-full max-w-[23rem] sm:max-w-md mx-auto"
+                    : "w-[84vw] max-w-[20.5rem] shrink-0 snap-center md:w-auto md:max-w-none md:shrink"
+                }
               >
                 <InteractiveCard gradient={stack.gradient} delay={index * 0.06}>
                   <h3 className="text-base sm:text-xl font-bold mb-2 text-slate-900 dark:text-white">

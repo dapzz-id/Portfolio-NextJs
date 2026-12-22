@@ -198,7 +198,7 @@ export default function Education({ items }: { items: EducationRow[] }) {
           }}
         >
           {slice.length === 1 ? (
-            <div className="mx-auto max-w-4xl">
+            <div className="mx-auto max-w-2xl">
               {renderCard(leftItem, 0)}
             </div>
           ) : (
