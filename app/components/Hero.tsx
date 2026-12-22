@@ -1,4 +1,3 @@
-import Image from "next/image";
 import {
   ArrowRight,
   Download,
@@ -10,6 +9,7 @@ import {
 } from "lucide-react";
 import DesktopLanyardSlot from "./ui/DesktopLanyardSlot";
 import HeroBioText from "./ui/HeroBioText";
+import PresidentialGoldFrame from "./ui/PresidentialGoldFrame";
 import type { siteProfiles } from "@/src/db/schema";
 
 interface HeroProps {
@@ -40,20 +40,12 @@ export default function Hero({ profile, projectCount, certCount, packageCount }:
     <section id="home" className="scroll-mt-32 space-y-7 sm:space-y-12">
       <div className="flex flex-col lg:flex-row items-center justify-between gap-6 sm:gap-10 lg:gap-14">
         <div className="flex-1 text-center lg:text-left max-w-2xl lg:max-w-none">
-          <div className="mb-4 sm:mb-6 flex flex-col items-center gap-3 lg:hidden">
-            <div className="size-24 sm:size-32 rounded-3xl p-1 bg-linear-to-br from-blue-600 via-indigo-500 to-cyan-400 shadow-xl shadow-blue-600/20">
-              <div className="h-full w-full overflow-hidden rounded-[1.35rem] bg-slate-100 dark:bg-slate-800">
-                <Image
-                  src={profile.avatarUrl || "/me.jpg"}
-                  alt={profile.fullName}
-                  width={128}
-                  height={128}
-                  sizes="(max-width: 640px) 96px, 128px"
-                  priority
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </div>
+          <div className="mb-5 sm:mb-6 flex justify-center lg:hidden">
+            <PresidentialGoldFrame
+              fullName={profile.fullName}
+              headline={profile.headline}
+              avatarUrl={profile.avatarUrl || "/me.jpg"}
+            />
           </div>
 
           <p className="text-[11px] sm:text-sm font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-2 sm:mb-3">
