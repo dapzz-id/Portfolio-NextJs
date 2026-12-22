@@ -283,6 +283,29 @@ export const workExperiences = pgTable(
   (table) => [index("work_experiences_sort_idx").on(table.sortOrder)],
 );
 
+export const galleryPhotos = pgTable(
+  "gallery_photos",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    title: varchar("title", { length: 160 }).notNull(),
+    category: varchar("category", { length: 80 }).default("Kegiatan").notNull(),
+    caption: text("caption"),
+    location: varchar("location", { length: 140 }),
+    takenAt: varchar("taken_at", { length: 60 }),
+    imageUrl: varchar("image_url", { length: 1024 }).notNull(),
+    aspectRatio: varchar("aspect_ratio", { length: 16 }).default("4:3").notNull(),
+    isFeatured: boolean("is_featured").default(false).notNull(),
+    isPublished: boolean("is_published").default(true).notNull(),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("gallery_photos_published_sort_idx").on(table.isPublished, table.sortOrder)],
+);
+
 export const uploadedAssets = pgTable(
   "uploaded_assets",
   {

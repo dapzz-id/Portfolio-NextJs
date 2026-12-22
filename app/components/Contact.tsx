@@ -114,9 +114,9 @@ export default function Contact({ profile, packages }: ContactProps) {
   return (
     <section
       id="contact"
-      className="scroll-mt-32 pt-12 border-t border-slate-200/80 dark:border-slate-800/80"
+      className="scroll-mt-32 pt-8 sm:pt-12 border-t border-slate-200/80 dark:border-slate-800/80"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-start">
         {/* Left Column: Direct Channels for HR & Clients */}
         <div className="lg:col-span-5 space-y-6">
           <div>
@@ -137,7 +137,7 @@ export default function Contact({ profile, packages }: ContactProps) {
               href={directWaUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between p-5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white shadow-xl shadow-emerald-700/20 transition-all"
+              className="flex items-center justify-between p-4 sm:p-5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white shadow-xl shadow-emerald-700/20 transition-all"
             >
               <div className="flex items-center gap-3.5">
                 <FaWhatsapp className="text-3xl shrink-0" />
@@ -151,7 +151,7 @@ export default function Contact({ profile, packages }: ContactProps) {
           )}
 
           {profile && profile.socialLinks.length > 0 && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
               {profile.socialLinks.map((social) => {
                 const isMail = social.url.startsWith("mailto:");
                 return (
@@ -160,7 +160,7 @@ export default function Contact({ profile, packages }: ContactProps) {
                     href={social.url}
                     target={isMail ? "_self" : "_blank"}
                     rel={isMail ? undefined : "noopener noreferrer"}
-                    className="flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500 shadow-sm hover:-translate-y-0.5 transition-all"
+                    className="flex items-center gap-2.5 sm:gap-3 px-3 py-2.5 sm:px-4 sm:py-3.5 rounded-xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500 shadow-sm hover:-translate-y-0.5 transition-all"
                   >
                     {renderSocialIcon(social.platform)}
                     <span className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
@@ -173,7 +173,7 @@ export default function Contact({ profile, packages }: ContactProps) {
           )}
 
           {profile && profile.managedDomains.length > 0 && (
-            <div className="p-5 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+            <div className="p-4 sm:p-5 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
                 <Server className="w-4 h-4 text-blue-500" />
                 <span>Infrastruktur &amp; Domain Produksi yang Dikelola</span>
@@ -197,16 +197,16 @@ export default function Contact({ profile, packages }: ContactProps) {
         </div>
 
         {/* Right Column: Turnstile-Protected Executive Inquiry Form */}
-        <div className="lg:col-span-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xl">
+        <div className="lg:col-span-7 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-xl">
           <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">
             Kirim Pesan Langsung
           </h3>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-6">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-5 sm:mb-6">
             Silakan isi formulir di bawah ini untuk kebutuhan rekrutmen, kerja sama, atau konsultasi proyek.
           </p>
 
-          <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label
                   htmlFor="contact-name"
@@ -222,7 +222,7 @@ export default function Contact({ profile, packages }: ContactProps) {
                   value={senderName}
                   onChange={(e) => setSenderName(e.target.value)}
                   placeholder="Nama Anda"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 />
               </div>
               <div>
@@ -240,12 +240,12 @@ export default function Contact({ profile, packages }: ContactProps) {
                   value={senderEmail}
                   onChange={(e) => setSenderEmail(e.target.value)}
                   placeholder="nama@perusahaan.com"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label
                   htmlFor="contact-company"
@@ -259,7 +259,7 @@ export default function Contact({ profile, packages }: ContactProps) {
                   value={companyOrOrg}
                   onChange={(e) => setCompanyOrOrg(e.target.value)}
                   placeholder="Nama Perusahaan / Tim HR"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 />
               </div>
               <div>
@@ -277,7 +277,7 @@ export default function Contact({ profile, packages }: ContactProps) {
                       e.target.value as "HIRING_HR" | "PROJECT_PACKAGE" | "CONSULTATION",
                     )
                   }
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 >
                   <option value="HIRING_HR">Rekrutmen / Tawaran Kerja (HR)</option>
                   <option value="PROJECT_PACKAGE">Pemesanan Paket Aplikasi / ERP</option>
@@ -298,7 +298,7 @@ export default function Contact({ profile, packages }: ContactProps) {
                   id="contact-package-id"
                   value={packageId}
                   onChange={(e) => setPackageId(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
                 >
                   <option value="">-- Pilih Paket Layanan --</option>
                   {packages.map((p) => (
@@ -322,11 +322,11 @@ export default function Contact({ profile, packages }: ContactProps) {
                 required
                 minLength={10}
                 maxLength={2500}
-                rows={4}
+                rows={3}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Ceritakan posisi yang ditawarkan atau kebutuhan sistem yang ingin dibangun..."
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
               />
             </div>
 

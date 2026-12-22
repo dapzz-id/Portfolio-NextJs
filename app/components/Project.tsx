@@ -29,6 +29,7 @@ export default function Project({ items }: ProjectProps) {
   const [page, setPage] = useState(1);
   const [direction, setDirection] = useState<"next" | "prev">("next");
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [expandedProjectId, setExpandedProjectId] = useState<string | null>(null);
   const [previewProject, setPreviewProject] = useState<ProjectRow | null>(null);
   const touchStartX = useRef<number | null>(null);
 
@@ -98,7 +99,7 @@ export default function Project({ items }: ProjectProps) {
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 mb-6 sm:mb-8 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {categories.map((cat) => {
               const active = selectedCategory === cat;
               return (
@@ -106,7 +107,7 @@ export default function Project({ items }: ProjectProps) {
                   key={cat}
                   type="button"
                   onClick={() => selectCategory(cat)}
-                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  className={`shrink-0 min-h-9 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                     active
                       ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"
                       : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-blue-400"
@@ -168,9 +169,29 @@ export default function Project({ items }: ProjectProps) {
                     {activeProject.title}
                   </h3>
 
-                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                    {activeProject.summary}
-                  </p>
+                  <div>
+                    <p
+                      className={`text-sm sm:text-base text-slate-300 leading-relaxed ${
+                        expandedProjectId === activeProject.id ? "" : "max-sm:line-clamp-3"
+                      }`}
+                    >
+                      {activeProject.summary}
+                    </p>
+                    {activeProject.summary.length > 150 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedProjectId((prev) =>
+                            prev === activeProject.id ? null : activeProject.id,
+                          )
+                        }
+                        aria-expanded={expandedProjectId === activeProject.id}
+                        className="sm:hidden mt-1.5 text-xs font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
+                      >
+                        {expandedProjectId === activeProject.id ? "Ringkas" : "Baca selengkapnya"}
+                      </button>
+                    )}
+                  </div>
 
                   {activeProject.impactMetric && (
                     <div className="p-3.5 rounded-2xl bg-white/8 border border-white/15 backdrop-blur-md flex items-start gap-2.5">
@@ -183,14 +204,23 @@ export default function Project({ items }: ProjectProps) {
 
                   {activeProject.techStack.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
-                      {activeProject.techStack.map((tech) => (
+                      {activeProject.techStack.map((tech, idx) => (
                         <span
                           key={tech}
-                          className="text-xs font-mono px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 border border-white/15"
+                          className={`text-xs font-mono px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 border border-white/15 ${
+                            expandedProjectId !== activeProject.id && idx >= 4
+                              ? "hidden sm:inline-flex"
+                              : ""
+                          }`}
                         >
                           {tech}
                         </span>
                       ))}
+                      {expandedProjectId !== activeProject.id && activeProject.techStack.length > 4 && (
+                        <span className="sm:hidden text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-white/10 text-slate-300 border border-white/15">
+                          +{activeProject.techStack.length - 4}
+                        </span>
+                      )}
                     </div>
                   )}
 

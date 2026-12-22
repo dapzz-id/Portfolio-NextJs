@@ -17,22 +17,22 @@ export const CROP_PRESETS = {
     title: "Potong Foto Profil (Kartu Lanyard)",
     subtitle: "Geser dan perbesar agar posisi wajah pas di tengah bingkai 1:1.",
     aspectRatio: 1,
-    outputWidth: 800,
-    outputHeight: 800,
+    outputWidth: 1000,
+    outputHeight: 1000,
   },
   certification: {
     title: "Potong Gambar Sertifikat",
     subtitle: "Sesuaikan dokumen sertifikat ke bingkai lanskap 16:10.",
     aspectRatio: 16 / 10,
-    outputWidth: 1600,
-    outputHeight: 1000,
+    outputWidth: 2000,
+    outputHeight: 1250,
   },
   projectThumbnail: {
     title: "Potong Gambar Proyek",
     subtitle: "Sesuaikan tampilan proyek ke bingkai layar lebar 16:9.",
     aspectRatio: 16 / 9,
-    outputWidth: 1600,
-    outputHeight: 900,
+    outputWidth: 1920,
+    outputHeight: 1080,
   },
   socialShare: {
     title: "Potong Gambar untuk Dibagikan",
@@ -45,8 +45,36 @@ export const CROP_PRESETS = {
     title: "Potong Ikon / Logo (1:1)",
     subtitle: "Gunakan rasio persegi 1:1 agar logo sekolah atau perusahaan tampil rapi.",
     aspectRatio: 1,
-    outputWidth: 400,
-    outputHeight: 400,
+    outputWidth: 512,
+    outputHeight: 512,
+  },
+  galleryLandscape: {
+    title: "Potong Foto Galeri (4:3)",
+    subtitle: "Bingkai lanskap standar 4:3 untuk foto kegiatan & dokumentasi.",
+    aspectRatio: 4 / 3,
+    outputWidth: 2000,
+    outputHeight: 1500,
+  },
+  galleryPortrait: {
+    title: "Potong Foto Galeri (3:4)",
+    subtitle: "Bingkai potret vertikal 3:4 ramah tampilan layar HP.",
+    aspectRatio: 3 / 4,
+    outputWidth: 1500,
+    outputHeight: 2000,
+  },
+  gallerySquare: {
+    title: "Potong Foto Galeri (1:1)",
+    subtitle: "Bingkai persegi 1:1 rapi dan seimbang di semua layar.",
+    aspectRatio: 1,
+    outputWidth: 1600,
+    outputHeight: 1600,
+  },
+  galleryWide: {
+    title: "Potong Foto Galeri (16:9)",
+    subtitle: "Bingkai layar lebar sinematik 16:9.",
+    aspectRatio: 16 / 9,
+    outputWidth: 2048,
+    outputHeight: 1152,
   },
 } satisfies Record<string, CropPreset>;
 
@@ -76,7 +104,7 @@ export default function ImageCropperModal({
   const dragStartRef = useRef<{ x: number; y: number; origX: number; origY: number } | null>(null);
 
   // Frame size in CSS pixels matching target aspect ratio
-  const maxFrameWidth = preset.aspectRatio === 1 ? 300 : 384;
+  const maxFrameWidth = preset.aspectRatio < 1 ? 256 : preset.aspectRatio === 1 ? 300 : 384;
   const [frameWidth, setFrameWidth] = useState(maxFrameWidth);
   const frameHeight = frameWidth / preset.aspectRatio;
 
@@ -191,7 +219,7 @@ export default function ImageCropperModal({
       ctx.drawImage(img, drawX, drawY, drawW, drawH);
 
       const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob((b) => resolve(b), "image/webp", 0.92),
+        canvas.toBlob((b) => resolve(b), "image/webp", 0.98),
       );
 
       if (!blob) {

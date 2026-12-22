@@ -90,6 +90,7 @@ export type SecurityEventType =
   | "IDOR_BLOCKED"
   | "SSRF_BLOCKED"
   | "UPLOAD_SUCCESS"
+  | "MALICIOUS_UPLOAD_BLOCKED"
   | "INQUIRY_SUBMITTED"
   | "ADMIN_MUTATION";
 

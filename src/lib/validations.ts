@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { employmentTypes } from "./experience-options";
+import { galleryAspectRatios } from "./gallery-options";
 import { stackBadgeTones, stackGradientOptions } from "./stack-options";
 
 const safeUrlSchema = z
@@ -14,6 +15,38 @@ const safeUrlSchema = z
       val.startsWith("mailto:"),
     { message: "URL wajib menggunakan skema https://, mailto:, atau path relatif internal." },
   );
+
+export function isStrictWebpAssetUrl(raw: string): boolean {
+  const value = raw.trim();
+  if (!value) return false;
+
+  if (value.startsWith("/") && !value.startsWith("//")) {
+    const parsed = URL.parse(value, "https://internal.invalid");
+    if (!parsed || parsed.origin !== "https://internal.invalid") return false;
+    const lowerSearch = parsed.search.toLowerCase();
+    if (/\.(xml|svg|html?|py|php|phtml|js|mjs|sh|exe)\b/.test(lowerSearch)) {
+      return false;
+    }
+    return parsed.pathname.toLowerCase().endsWith(".webp");
+  }
+
+  if (value.startsWith("https://")) {
+    try {
+      const parsed = new URL(value);
+      return (
+        parsed.protocol === "https:" &&
+        Boolean(parsed.hostname) &&
+        !parsed.username &&
+        !parsed.password &&
+        parsed.pathname.toLowerCase().endsWith(".webp")
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+}
 
 export const adminLoginSchema = z
   .object({
@@ -250,3 +283,33 @@ export const siteProfileUpdateSchema = z
   .strict();
 
 export const uuidParamSchema = z.uuid("ID tidak valid.");
+
+export const galleryPhotoInputSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(2, "Judul foto minimal 2 karakter.")
+      .max(160, "Judul foto maksimal 160 karakter."),
+    category: z
+      .string()
+      .trim()
+      .min(2, "Kategori minimal 2 karakter.")
+      .max(80, "Kategori maksimal 80 karakter."),
+    caption: z.string().trim().max(1200, "Caption maksimal 1200 karakter.").optional().nullable(),
+    location: z.string().trim().max(140, "Lokasi maksimal 140 karakter.").optional().nullable(),
+    takenAt: z.string().trim().max(60, "Waktu maksimal 60 karakter.").optional().nullable(),
+    imageUrl: z
+      .string()
+      .trim()
+      .min(2, "Foto wajib diunggah.")
+      .max(1024)
+      .refine(isStrictWebpAssetUrl, {
+        message: "Foto galeri wajib berformat .webp hasil unggahan terverifikasi.",
+      }),
+    aspectRatio: z.enum(galleryAspectRatios).default("4:3"),
+    isFeatured: z.boolean().default(false),
+    isPublished: z.boolean().default(true),
+    sortOrder: z.number().int().min(0).max(9999).default(0),
+  })
+  .strict();

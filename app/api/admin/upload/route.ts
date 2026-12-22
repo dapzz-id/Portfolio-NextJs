@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/src/db";
 import { uploadedAssets } from "@/src/db/schema";
-import { uploadOptimizedAssetToR2 } from "@/src/lib/r2";
+import { AssetSecurityError, uploadOptimizedAssetToR2 } from "@/src/lib/r2";
 import { checkRateLimit } from "@/src/lib/redis";
 import { getVerifiedSessionContext } from "@/src/lib/security/auth";
 import { getOrCreateRequestId, getTrustedClientIp, logSecurityEvent } from "@/src/lib/security/logger";
@@ -93,6 +93,22 @@ export async function POST(req: NextRequest) {
       { status: 201, headers: { "X-Request-Id": requestId, "Cache-Control": "no-store" } },
     );
   } catch (err) {
+    if (err instanceof AssetSecurityError) {
+      await logSecurityEvent({
+        event: "MALICIOUS_UPLOAD_BLOCKED",
+        ipAddress,
+        requestId,
+        userId: actor.userId,
+        metadata: {
+          reason: err.reasonCode,
+          fileName: fileEntry.name.slice(0, 120),
+          declaredMime: fileEntry.type.slice(0, 80),
+          sizeBytes: fileEntry.size,
+        },
+      });
+      return safeErrorResponse(err.message, 422, requestId);
+    }
+
     const msg =
       err instanceof Error && err.message.length < 140
         ? err.message

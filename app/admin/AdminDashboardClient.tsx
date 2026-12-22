@@ -22,6 +22,7 @@ import {
   ChevronDown,
   Search,
   BriefcaseBusiness,
+  Images,
 } from "lucide-react";
 import { showConfirmDelete, showErrorAlert, showSuccessAlert } from "@/app/lib/swal";
 import ImageCropperModal, {
@@ -39,8 +40,10 @@ import type {
   educations,
   techStacks,
   workExperiences,
+  galleryPhotos,
 } from "@/src/db/schema";
 import { EducationEditor, ExperienceEditor, TechStackEditor } from "./PortfolioContentEditor";
+import GalleryEditor from "./GalleryEditor";
 import { SocialLinksEditor, type SocialLinkDraft } from "./SocialLinksEditor";
 import { ManagedDomainsEditor, type ManagedDomainDraft } from "./ManagedDomainsEditor";
 import { ProjectTextField } from "./ProjectTextField";
@@ -49,8 +52,9 @@ import { PROJECT_IMPACT_MAX_LENGTH, projectInputSchema } from "@/src/lib/validat
 import { AdminSectionHeader, adminCard, adminCardGrid, adminPrimaryAction } from "./AdminSectionHeader";
 import { ServiceSeoEditor } from "./ServiceSeoEditor";
 import { getPackageSeoDefaults, serviceLandingSeo, type ServiceSeoOverrides } from "@/src/lib/service-seo";
+import { validateBrowserImageFile } from "@/src/lib/client-image-guard";
 
-type TabId = "packages" | "projects" | "experience" | "certifications" | "inquiries" | "profile" | "security"
+type TabId = "packages" | "projects" | "experience" | "certifications" | "gallery" | "inquiries" | "profile" | "security"
   | "education" | "tech-stack";
 type ContentTab = "packages" | "projects" | "certifications";
 type ProfileSection = "details" | "social" | "domains";
@@ -72,6 +76,7 @@ interface AdminDashboardClientProps {
   initialEducations: (typeof educations.$inferSelect)[];
   initialStacks: (typeof techStacks.$inferSelect)[];
   initialExperiences: (typeof workExperiences.$inferSelect)[];
+  initialGalleryPhotos: (typeof galleryPhotos.$inferSelect)[];
   initialServiceSeo: (ServiceSeoOverrides & { packageId: string | null })[];
   siteUrl: string;
 }
@@ -87,6 +92,7 @@ export default function AdminDashboardClient({
   initialEducations,
   initialStacks,
   initialExperiences,
+  initialGalleryPhotos,
   initialServiceSeo,
   siteUrl,
 }: AdminDashboardClientProps) {
@@ -289,12 +295,9 @@ export default function AdminDashboardClient({
     onComplete: (url: string) => void,
     requirePublicUrl = false,
   ) => {
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      await showErrorAlert("Format Tidak Didukung", "Gunakan gambar berformat JPG, PNG, atau WebP.");
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      await showErrorAlert("Ukuran Terlalu Besar", "Ukuran gambar maksimal 10 MB sebelum dipotong.");
+    const check = await validateBrowserImageFile(file);
+    if (!check.ok) {
+      await showErrorAlert("File Ditolak Sistem Keamanan", check.error);
       return;
     }
     setCropState({ file, preset, onComplete, requirePublicUrl });
@@ -306,6 +309,13 @@ export default function AdminDashboardClient({
     onUrl: (url: string) => void,
     requirePublicUrl = false,
   ) => {
+    if (folder === "images") {
+      const check = await validateBrowserImageFile(file);
+      if (!check.ok) {
+        await showErrorAlert("File Ditolak Sistem Keamanan", check.error);
+        return;
+      }
+    }
     setBusy(true);
     try {
       const fd = new FormData();
@@ -673,6 +683,7 @@ export default function AdminDashboardClient({
     { id: "projects", label: "Proyek", icon: FolderKanban, badge: initialProjects.length },
     { id: "experience", label: "Pengalaman Kerja", icon: BriefcaseBusiness, badge: initialExperiences.length },
     { id: "certifications", label: "Sertifikasi", icon: Award, badge: initialCertifications.length },
+    { id: "gallery", label: "Galeri Foto", icon: Images, badge: initialGalleryPhotos.length },
     { id: "education", label: "Pendidikan", icon: GraduationCap, badge: initialEducations.length },
     { id: "tech-stack", label: "Tech Stack", icon: Layers, badge: initialStacks.length },
     { id: "inquiries", label: "Pesan Masuk", icon: Inbox, badge: unreadCount || undefined },
@@ -1582,6 +1593,19 @@ export default function AdminDashboardClient({
             imageBusy={busy || cropState !== null}
             onPickLogo={(file, onUploaded) =>
               void openImageCropper(file, CROP_PRESETS.entityLogo, onUploaded, true)
+            }
+          />
+        )}
+        {activeTab === "gallery" && (
+          <GalleryEditor
+            items={initialGalleryPhotos}
+            actor={actor}
+            imageBusy={busy || cropState !== null}
+            onCropAndUpload={(file, preset, onUploaded) =>
+              void openImageCropper(file, preset, onUploaded, true)
+            }
+            onDirectUpload={(file, onUploaded) =>
+              void handleUploadFile(file, "images", onUploaded, true)
             }
           />
         )}

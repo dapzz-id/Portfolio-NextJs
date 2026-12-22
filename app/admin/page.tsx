@@ -5,6 +5,7 @@ import {
   certifications,
   contactInquiries,
   educations,
+  galleryPhotos,
   projects,
   securityAuditLogs,
   servicePackages,
@@ -27,8 +28,19 @@ export default async function AdminPage() {
   }
 
   const db = getDb();
-  const [profileRows, packageRows, projectRows, certRows, inquiryRows, auditRows, educationRows, stackRows, seoRows, experienceRows] =
-    await Promise.all([
+  const [
+    profileRows,
+    packageRows,
+    projectRows,
+    certRows,
+    inquiryRows,
+    auditRows,
+    educationRows,
+    stackRows,
+    seoRows,
+    experienceRows,
+    galleryRows,
+  ] = await Promise.all([
       db
         .select()
         .from(siteProfiles)
@@ -72,6 +84,12 @@ export default async function AdminPage() {
         .from(workExperiences)
         .orderBy(asc(workExperiences.sortOrder), desc(workExperiences.createdAt))
         .catch(() => []),
+      db
+        .select()
+        .from(galleryPhotos)
+        .orderBy(asc(galleryPhotos.sortOrder), desc(galleryPhotos.createdAt))
+        .limit(60)
+        .catch(() => []),
     ]);
 
   return (
@@ -86,6 +104,7 @@ export default async function AdminPage() {
       initialEducations={educationRows}
       initialStacks={stackRows}
       initialExperiences={experienceRows}
+      initialGalleryPhotos={galleryRows}
       initialServiceSeo={seoRows}
       siteUrl={getCanonicalSiteUrl()}
     />

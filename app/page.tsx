@@ -6,6 +6,7 @@ import Project from "./components/Project";
 import Packages from "./components/Packages";
 import Education from "./components/Education";
 import Certification from "./components/Certification";
+import PhotoGallery from "./components/PhotoGallery";
 import Contact from "./components/Contact";
 import Footer from "./components/Footer";
 import { getPublicPortfolioData } from "@/src/db/queries";
@@ -83,7 +84,7 @@ export default async function Home() {
         <div className="absolute -bottom-40 -right-40 w-[55vw] h-[55vw] md:w-[38vw] md:h-[38vw] rounded-full bg-indigo-500/15 dark:bg-purple-600/15 blur-3xl" />
       </div>
 
-      <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-12 pt-28 md:pt-36 pb-16 space-y-24 md:space-y-32">
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-12 pt-22 sm:pt-28 md:pt-36 pb-12 md:pb-16 space-y-14 sm:space-y-20 md:space-y-28">
         <Hero
           profile={data.profile}
           projectCount={data.projects.length}
@@ -99,6 +100,7 @@ export default async function Home() {
         />
         <Certification items={data.certifications} />
         <Education items={data.educations} />
+        <PhotoGallery items={data.galleryPhotos} />
         <Contact profile={data.profile} packages={data.packages} />
       </div>
 

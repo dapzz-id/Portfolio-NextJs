@@ -12,7 +12,7 @@ export default function InteractiveCard({
 }: InteractiveCardProps) {
   return (
     <div
-      className="relative rounded-3xl p-7 sm:p-8 h-full flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 group"
+      className="relative rounded-3xl p-5 sm:p-7 lg:p-8 h-full flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 group"
     >
       <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
         <div

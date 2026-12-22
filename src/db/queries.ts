@@ -10,6 +10,7 @@ import {
   certifications,
   educations,
   workExperiences,
+  galleryPhotos,
 } from "./schema";
 
 export const PORTFOLIO_CACHE_TAG = "portfolio-public-data";
@@ -23,6 +24,7 @@ export interface PublicPortfolioData {
   certifications: (typeof certifications.$inferSelect)[];
   educations: (typeof educations.$inferSelect)[];
   experiences: (typeof workExperiences.$inferSelect)[];
+  galleryPhotos: (typeof galleryPhotos.$inferSelect)[];
 }
 
 const fetchPortfolioFromPostgres = unstable_cache(
@@ -37,13 +39,22 @@ const fetchPortfolioFromPostgres = unstable_cache(
         certifications: [],
         educations: [],
         experiences: [],
+        galleryPhotos: [],
       };
     }
 
     try {
       const db = getDb();
-      const [profileRows, packageRows, projectRows, stackRows, certRows, eduRows, expRows] =
-        await Promise.all([
+      const [
+        profileRows,
+        packageRows,
+        projectRows,
+        stackRows,
+        certRows,
+        eduRows,
+        expRows,
+        galleryRows,
+      ] = await Promise.all([
           db
             .select()
             .from(siteProfiles)
@@ -74,6 +85,17 @@ const fetchPortfolioFromPostgres = unstable_cache(
             .orderBy(asc(workExperiences.sortOrder), desc(workExperiences.createdAt))
             .limit(24)
             .catch(() => []),
+          db
+            .select()
+            .from(galleryPhotos)
+            .where(eq(galleryPhotos.isPublished, true))
+            .orderBy(
+              desc(galleryPhotos.isFeatured),
+              asc(galleryPhotos.sortOrder),
+              desc(galleryPhotos.createdAt),
+            )
+            .limit(48)
+            .catch(() => []),
         ]);
 
       return {
@@ -85,6 +107,7 @@ const fetchPortfolioFromPostgres = unstable_cache(
         certifications: certRows,
         educations: eduRows,
         experiences: expRows,
+        galleryPhotos: galleryRows,
       };
     } catch {
       // Safe fallback to empty state without leaking SQL/connection details
@@ -97,6 +120,7 @@ const fetchPortfolioFromPostgres = unstable_cache(
         certifications: [],
         educations: [],
         experiences: [],
+        galleryPhotos: [],
       };
     }
   },
