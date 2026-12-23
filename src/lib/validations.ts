@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { employmentTypes } from "./experience-options";
-import { galleryAspectRatios } from "./gallery-options";
+import { galleryAspectRatios, MAX_GALLERY_ALBUM_IMAGES } from "./gallery-options";
 import { stackBadgeTones, stackGradientOptions } from "./stack-options";
 
 const safeUrlSchema = z
@@ -284,6 +284,20 @@ export const siteProfileUpdateSchema = z
 
 export const uuidParamSchema = z.uuid("ID tidak valid.");
 
+export const galleryImageItemSchema = z
+  .object({
+    url: z
+      .string()
+      .trim()
+      .min(2, "Foto wajib diunggah.")
+      .max(1024)
+      .refine(isStrictWebpAssetUrl, {
+        message: "Setiap foto galeri wajib berformat .webp hasil unggahan terverifikasi.",
+      }),
+    aspectRatio: z.enum(galleryAspectRatios).default("4:3"),
+  })
+  .strict();
+
 export const galleryPhotoInputSchema = z
   .object({
     title: z
@@ -296,7 +310,7 @@ export const galleryPhotoInputSchema = z
       .trim()
       .min(2, "Kategori minimal 2 karakter.")
       .max(80, "Kategori maksimal 80 karakter."),
-    caption: z.string().trim().max(1200, "Caption maksimal 1200 karakter.").optional().nullable(),
+    caption: z.string().trim().max(2500, "Caption maksimal 2500 karakter.").optional().nullable(),
     location: z.string().trim().max(140, "Lokasi maksimal 140 karakter.").optional().nullable(),
     takenAt: z.string().trim().max(60, "Waktu maksimal 60 karakter.").optional().nullable(),
     imageUrl: z
@@ -306,10 +320,23 @@ export const galleryPhotoInputSchema = z
       .max(1024)
       .refine(isStrictWebpAssetUrl, {
         message: "Foto galeri wajib berformat .webp hasil unggahan terverifikasi.",
-      }),
+      })
+      .optional(),
     aspectRatio: z.enum(galleryAspectRatios).default("4:3"),
+    images: z
+      .array(galleryImageItemSchema)
+      .min(1, "Minimal 1 foto wajib diunggah.")
+      .max(
+        MAX_GALLERY_ALBUM_IMAGES,
+        `Maksimal ${MAX_GALLERY_ALBUM_IMAGES} foto per entri galeri.`,
+      )
+      .optional(),
     isFeatured: z.boolean().default(false),
     isPublished: z.boolean().default(true),
     sortOrder: z.number().int().min(0).max(9999).default(0),
   })
-  .strict();
+  .strict()
+  .refine((d) => (d.images && d.images.length > 0) || Boolean(d.imageUrl), {
+    message: "Minimal 1 foto wajib diunggah.",
+    path: ["images"],
+  });

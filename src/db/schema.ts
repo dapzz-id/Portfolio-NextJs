@@ -12,6 +12,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { GalleryImageItem } from "@/src/lib/gallery-options";
 import type { stackBadgeTones } from "@/src/lib/stack-options";
 import { serviceSeoLimits } from "@/src/lib/service-seo";
 
@@ -297,6 +298,7 @@ export const galleryPhotos = pgTable(
     takenAt: varchar("taken_at", { length: 60 }),
     imageUrl: varchar("image_url", { length: 1024 }).notNull(),
     aspectRatio: varchar("aspect_ratio", { length: 16 }).default("4:3").notNull(),
+    images: jsonb("images").$type<GalleryImageItem[]>().default([]).notNull(),
     isFeatured: boolean("is_featured").default(false).notNull(),
     isPublished: boolean("is_published").default(true).notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),

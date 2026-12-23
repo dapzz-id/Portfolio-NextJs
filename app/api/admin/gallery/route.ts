@@ -12,6 +12,7 @@ import {
   verifyMutationOrigin,
 } from "@/src/lib/security/request-guard";
 import { assertSafePublicHrefUrl } from "@/src/lib/security/ssrf";
+import { resolveGalleryImages } from "@/src/lib/gallery-options";
 import { galleryPhotoInputSchema } from "@/src/lib/validations";
 
 export async function GET(req: NextRequest) {
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
   }
 
   const parsed = await parseStrictJson(req, galleryPhotoInputSchema, {
-    maxBytes: 12_288,
+    maxBytes: 24_576,
     requestId,
   });
   if (!parsed.ok) {
@@ -68,23 +69,34 @@ export async function POST(req: NextRequest) {
   }
 
   const d = parsed.data;
+  const normalizedImages = resolveGalleryImages({
+    imageUrl: d.imageUrl ?? "",
+    aspectRatio: d.aspectRatio,
+    images: d.images,
+  });
+  const cover = normalizedImages[0];
+  if (!cover) {
+    return safeErrorResponse("Minimal 1 foto wajib diunggah.", 422, requestId);
+  }
 
-  if (d.imageUrl.startsWith("https://")) {
-    try {
-      assertSafePublicHrefUrl(d.imageUrl);
-    } catch {
-      await logSecurityEvent({
-        event: "SSRF_BLOCKED",
-        ipAddress,
-        requestId,
-        userId: actor.userId,
-        metadata: { entity: "gallery_photo", targetUrl: d.imageUrl },
-      });
-      return safeErrorResponse(
-        "URL foto tidak valid atau mengarah ke jaringan internal.",
-        422,
-        requestId,
-      );
+  for (const img of normalizedImages) {
+    if (img.url.startsWith("https://")) {
+      try {
+        assertSafePublicHrefUrl(img.url);
+      } catch {
+        await logSecurityEvent({
+          event: "SSRF_BLOCKED",
+          ipAddress,
+          requestId,
+          userId: actor.userId,
+          metadata: { entity: "gallery_photo", targetUrl: img.url },
+        });
+        return safeErrorResponse(
+          "URL foto tidak valid atau mengarah ke jaringan internal.",
+          422,
+          requestId,
+        );
+      }
     }
   }
 
@@ -99,8 +111,9 @@ export async function POST(req: NextRequest) {
         caption: d.caption || null,
         location: d.location || null,
         takenAt: d.takenAt || null,
-        imageUrl: d.imageUrl,
-        aspectRatio: d.aspectRatio,
+        imageUrl: cover.url,
+        aspectRatio: cover.aspectRatio,
+        images: normalizedImages,
         isFeatured: d.isFeatured,
         isPublished: d.isPublished,
         sortOrder: d.sortOrder,

@@ -15,8 +15,51 @@ export const GALLERY_ASPECT_CLASSES: Record<GalleryAspectRatio, string> = {
   "16:9": "aspect-video",
 };
 
+export const MAX_GALLERY_ALBUM_IMAGES = 12;
+
+export interface GalleryImageItem {
+  url: string;
+  aspectRatio: GalleryAspectRatio;
+}
+
+export function isGalleryAspectRatio(value: string): value is GalleryAspectRatio {
+  return (galleryAspectRatios as readonly string[]).includes(value);
+}
+
+export function resolveGalleryImages(item: {
+  imageUrl: string;
+  aspectRatio?: string | null;
+  images?: readonly { url?: string | null; aspectRatio?: string | null }[] | null;
+}): GalleryImageItem[] {
+  const defaultRatio: GalleryAspectRatio =
+    item.aspectRatio && isGalleryAspectRatio(item.aspectRatio) ? item.aspectRatio : "4:3";
+
+  const list = Array.isArray(item.images) ? item.images : [];
+  const normalized = list
+    .filter((entry): entry is { url: string; aspectRatio?: string | null } =>
+      Boolean(entry && typeof entry.url === "string" && entry.url.trim().length > 0),
+    )
+    .slice(0, MAX_GALLERY_ALBUM_IMAGES)
+    .map((entry) => ({
+      url: entry.url.trim(),
+      aspectRatio:
+        entry.aspectRatio && isGalleryAspectRatio(entry.aspectRatio)
+          ? entry.aspectRatio
+          : defaultRatio,
+    }));
+
+  if (normalized.length > 0) {
+    return normalized;
+  }
+
+  return item.imageUrl.trim().length > 0
+    ? [{ url: item.imageUrl.trim(), aspectRatio: defaultRatio }]
+    : [];
+}
+
 export const GALLERY_CATEGORY_SUGGESTIONS = [
   "Kegiatan",
+  "Organisasi",
   "Kompetisi",
   "Konferensi",
   "Tim & Kantor",

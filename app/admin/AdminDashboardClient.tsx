@@ -308,12 +308,13 @@ export default function AdminDashboardClient({
     folder: "images" | "documents",
     onUrl: (url: string) => void,
     requirePublicUrl = false,
-  ) => {
+    options?: { silent?: boolean },
+  ): Promise<string | null> => {
     if (folder === "images") {
       const check = await validateBrowserImageFile(file);
       if (!check.ok) {
         await showErrorAlert("File Ditolak Sistem Keamanan", check.error);
-        return;
+        return null;
       }
     }
     setBusy(true);
@@ -331,18 +332,26 @@ export default function AdminDashboardClient({
       };
       if (!res.ok || !data.ok || !data.asset) {
         await showErrorAlert("Upload Gagal", data.error ?? "File gagal diunggah. Coba lagi.");
-        return;
+        return null;
       }
       if (data.asset.publicUrl) {
         onUrl(data.asset.publicUrl);
-        await showSuccessAlert("Upload Berhasil", "File berhasil diunggah dan siap disimpan.");
+        if (!options?.silent) {
+          await showSuccessAlert("Upload Berhasil", "File berhasil diunggah dan siap disimpan.");
+        }
+        return data.asset.publicUrl;
       } else if (requirePublicUrl) {
         await showErrorAlert("Gambar Belum Bisa Dipakai", "Cloudflare R2 belum mengembalikan URL publik untuk gambar ini.");
+        return null;
       } else {
-        await showSuccessAlert("File Tersimpan", "File berhasil diunggah ke penyimpanan cloud.");
+        if (!options?.silent) {
+          await showSuccessAlert("File Tersimpan", "File berhasil diunggah ke penyimpanan cloud.");
+        }
+        return null;
       }
     } catch {
       await showErrorAlert("Koneksi Bermasalah", "Gagal mengunggah file. Silakan coba lagi.");
+      return null;
     } finally {
       setBusy(false);
     }
@@ -1604,8 +1613,8 @@ export default function AdminDashboardClient({
             onCropAndUpload={(file, preset, onUploaded) =>
               void openImageCropper(file, preset, onUploaded, true)
             }
-            onDirectUpload={(file, onUploaded) =>
-              void handleUploadFile(file, "images", onUploaded, true)
+            onDirectUploadSilent={(file) =>
+              handleUploadFile(file, "images", () => undefined, true, { silent: true })
             }
           />
         )}

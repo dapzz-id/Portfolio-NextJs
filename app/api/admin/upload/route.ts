@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   const rl = await checkRateLimit({
     namespace: "r2_upload",
     identifier: actor.userId,
-    limit: 15,
+    limit: 30,
     windowSeconds: 300,
   });
 

@@ -4,11 +4,14 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
+  ArrowLeft,
+  ArrowRight,
   Calendar,
   Crop,
   Eye,
   EyeOff,
   ImageIcon,
+  Images,
   Loader2,
   MapPin,
   Pencil,
@@ -27,7 +30,11 @@ import {
   GALLERY_ASPECT_LABELS,
   GALLERY_CATEGORY_SUGGESTIONS,
   galleryAspectRatios,
+  isGalleryAspectRatio,
+  MAX_GALLERY_ALBUM_IMAGES,
+  resolveGalleryImages,
   type GalleryAspectRatio,
+  type GalleryImageItem,
 } from "@/src/lib/gallery-options";
 import type { AuthenticatedAdminContext } from "@/src/lib/security/auth";
 import { AdminSectionHeader, adminCard, adminPrimaryAction } from "./AdminSectionHeader";
@@ -40,7 +47,7 @@ interface GalleryEditorProps {
   actor: AuthenticatedAdminContext;
   imageBusy: boolean;
   onCropAndUpload: (file: File, preset: CropPreset, onUploaded: (url: string) => void) => void;
-  onDirectUpload: (file: File, onUploaded: (url: string) => void) => void;
+  onDirectUploadSilent: (file: File) => Promise<string | null>;
 }
 
 const CROP_PRESET_BY_RATIO: Record<GalleryAspectRatio, CropPreset> = {
@@ -55,10 +62,6 @@ const inputClass =
 const labelClass = "block text-xs font-semibold text-slate-700 dark:text-slate-200";
 const secondaryButtonClass =
   "inline-flex min-h-10 items-center justify-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-50";
-
-function isGalleryAspectRatio(value: string): value is GalleryAspectRatio {
-  return (galleryAspectRatios as readonly string[]).includes(value);
-}
 
 const DIRECT_UPLOAD_MAX_BYTES = 7.5 * 1024 * 1024; // 7.5 MB (server sharp handles single-gen .webp up to 8 MB)
 
@@ -110,7 +113,7 @@ export default function GalleryEditor({
   actor,
   imageBusy,
   onCropAndUpload,
-  onDirectUpload,
+  onDirectUploadSilent,
 }: GalleryEditorProps) {
   const router = useRouter();
   const [editorMode, setEditorMode] = useState<"list" | "create" | "edit">("list");
@@ -118,6 +121,7 @@ export default function GalleryEditor({
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
   const [busy, setBusy] = useState(false);
   const [preparingImage, setPreparingImage] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
 
   // Form states
   const [title, setTitle] = useState("");
@@ -125,13 +129,22 @@ export default function GalleryEditor({
   const [caption, setCaption] = useState("");
   const [location, setLocation] = useState("");
   const [takenAt, setTakenAt] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
-  const [aspectRatio, setAspectRatio] = useState<GalleryAspectRatio>("4:3");
+  const [albumImages, setAlbumImages] = useState<GalleryImageItem[]>([]);
+  const [selectedPhotoIdx, setSelectedPhotoIdx] = useState(0);
   const [frameMode, setFrameMode] = useState<FrameMode>("auto");
   const [isFeatured, setIsFeatured] = useState(false);
   const [isPublished, setIsPublished] = useState(true);
   const [sortOrder, setSortOrder] = useState(0);
   const [lastPickedFile, setLastPickedFile] = useState<File | null>(null);
+
+  const safeSelectedIdx =
+    albumImages.length > 0 ? Math.min(selectedPhotoIdx, albumImages.length - 1) : 0;
+  const activeImage = albumImages[safeSelectedIdx] ?? null;
+  const previewRatio: GalleryAspectRatio = activeImage
+    ? activeImage.aspectRatio
+    : frameMode === "auto"
+      ? "4:3"
+      : frameMode;
 
   const canEdit = (item: GalleryPhotoRow) =>
     actor.role === "SUPER_ADMIN" || item.createdById === actor.userId;
@@ -157,9 +170,10 @@ export default function GalleryEditor({
     setCaption("");
     setLocation("");
     setTakenAt("");
-    setImageUrl("");
-    setAspectRatio("4:3");
+    setAlbumImages([]);
+    setSelectedPhotoIdx(0);
     setFrameMode("auto");
+    setUploadProgress(null);
     setIsFeatured(false);
     setIsPublished(true);
     setSortOrder(order);
@@ -173,18 +187,17 @@ export default function GalleryEditor({
   };
 
   const openEdit = (item: GalleryPhotoRow) => {
-    const ratio: GalleryAspectRatio = isGalleryAspectRatio(item.aspectRatio)
-      ? item.aspectRatio
-      : "4:3";
+    const resolved = resolveGalleryImages(item);
     setEditingItem(item);
     setTitle(item.title);
     setCategory(item.category);
     setCaption(item.caption ?? "");
     setLocation(item.location ?? "");
     setTakenAt(item.takenAt ?? "");
-    setImageUrl(item.imageUrl);
-    setAspectRatio(ratio);
-    setFrameMode(ratio);
+    setAlbumImages(resolved);
+    setSelectedPhotoIdx(0);
+    setFrameMode("auto");
+    setUploadProgress(null);
     setIsFeatured(item.isFeatured);
     setIsPublished(item.isPublished);
     setSortOrder(item.sortOrder);
@@ -199,63 +212,173 @@ export default function GalleryEditor({
     focusHeading();
   };
 
-  const handleFilePicked = async (file: File) => {
-    setPreparingImage(true);
-    let check;
-    try {
-      check = await validateBrowserImageFile(file);
-    } finally {
-      setPreparingImage(false);
-    }
+  const handleFilesPicked = async (files: FileList | File[]) => {
+    const picked = Array.from(files);
+    if (picked.length === 0) return;
 
-    if (!check.ok) {
-      await showErrorAlert("File Ditolak Sistem Keamanan", check.error);
+    const remainingSlots = MAX_GALLERY_ALBUM_IMAGES - albumImages.length;
+    if (remainingSlots <= 0) {
+      await showErrorAlert(
+        "Batas Maksimal Foto Tercapai",
+        `Maksimal ${MAX_GALLERY_ALBUM_IMAGES} foto per entri galeri. Hapus salah satu foto jika ingin menambah lagi.`,
+      );
       return;
     }
 
-    setLastPickedFile(file);
+    const batch = picked.slice(0, remainingSlots);
+    if (picked.length > remainingSlots) {
+      await showErrorAlert(
+        "Sebagian Foto Dilewati",
+        `Maksimal ${MAX_GALLERY_ALBUM_IMAGES} foto per album. Hanya ${remainingSlots} foto pertama yang akan diproses.`,
+      );
+    }
 
-    if (frameMode === "auto") {
-      const detectedRatio = detectClosestGalleryAspectRatio(check.width, check.height);
-      setAspectRatio(detectedRatio);
-
-      // Avoid double lossy compression: upload directly if <= 7.5 MB so server sharp does single-gen .webp
-      if (file.size <= DIRECT_UPLOAD_MAX_BYTES) {
-        onDirectUpload(file, (url) => setImageUrl(url));
-        return;
-      }
-
+    if (frameMode !== "auto") {
+      const file = batch[0];
+      if (!file) return;
       setPreparingImage(true);
+      let check;
       try {
-        const preparedFile = await downscaleLargeImageForUpload(file);
-        onDirectUpload(preparedFile, (url) => setImageUrl(url));
-      } catch (err) {
-        await showErrorAlert(
-          "Gagal Memproses Foto",
-          err instanceof Error ? err.message : "Silakan pilih foto lain.",
-        );
+        check = await validateBrowserImageFile(file);
       } finally {
         setPreparingImage(false);
       }
+      if (!check.ok) {
+        await showErrorAlert("File Ditolak Sistem Keamanan", check.error);
+        return;
+      }
+
+      const targetRatio: GalleryAspectRatio = frameMode;
+      const targetIndex = albumImages.length;
+      setLastPickedFile(file);
+      onCropAndUpload(file, CROP_PRESET_BY_RATIO[targetRatio], (url) => {
+        setAlbumImages((prev) =>
+          prev.length >= MAX_GALLERY_ALBUM_IMAGES
+            ? prev
+            : [...prev, { url, aspectRatio: targetRatio }],
+        );
+        setSelectedPhotoIdx(targetIndex);
+      });
       return;
     }
 
-    setAspectRatio(frameMode);
-    onCropAndUpload(file, CROP_PRESET_BY_RATIO[frameMode], (url) => setImageUrl(url));
+    setLastPickedFile(batch.length === 1 ? (batch[0] ?? null) : null);
+    setPreparingImage(true);
+    setUploadProgress({ done: 0, total: batch.length });
+
+    const uploaded: GalleryImageItem[] = [];
+    try {
+      for (let i = 0; i < batch.length; i++) {
+        const file = batch[i];
+        if (!file) continue;
+        const check = await validateBrowserImageFile(file);
+        if (!check.ok) {
+          await showErrorAlert(`File "${file.name}" Ditolak Sistem Keamanan`, check.error);
+          setUploadProgress({ done: i + 1, total: batch.length });
+          continue;
+        }
+
+        const detectedRatio = detectClosestGalleryAspectRatio(check.width, check.height);
+        const fileToSend =
+          file.size <= DIRECT_UPLOAD_MAX_BYTES ? file : await downscaleLargeImageForUpload(file);
+
+        const publicUrl = await onDirectUploadSilent(fileToSend);
+        if (publicUrl) {
+          uploaded.push({ url: publicUrl, aspectRatio: detectedRatio });
+        }
+        setUploadProgress({ done: i + 1, total: batch.length });
+      }
+    } catch (err) {
+      await showErrorAlert(
+        "Gagal Memproses Foto",
+        err instanceof Error ? err.message : "Silakan pilih foto lain.",
+      );
+    } finally {
+      setPreparingImage(false);
+      setUploadProgress(null);
+    }
+
+    if (uploaded.length > 0) {
+      const firstNewIdx = albumImages.length;
+      setAlbumImages((prev) => [...prev, ...uploaded].slice(0, MAX_GALLERY_ALBUM_IMAGES));
+      setSelectedPhotoIdx(firstNewIdx);
+      await showSuccessAlert(
+        "Upload Berhasil",
+        uploaded.length === 1
+          ? "1 foto berhasil diunggah dan ditambahkan ke album."
+          : `${uploaded.length} foto berhasil diunggah dan ditambahkan ke album.`,
+      );
+    }
   };
 
   const handleRecrop = () => {
     if (!lastPickedFile) return;
-    const targetRatio: GalleryAspectRatio = frameMode === "auto" ? aspectRatio : frameMode;
-    setAspectRatio(targetRatio);
-    onCropAndUpload(lastPickedFile, CROP_PRESET_BY_RATIO[targetRatio], (url) => setImageUrl(url));
+    const targetIndex = safeSelectedIdx;
+    const targetRatio: GalleryAspectRatio =
+      frameMode === "auto" ? (activeImage?.aspectRatio ?? "4:3") : frameMode;
+    onCropAndUpload(lastPickedFile, CROP_PRESET_BY_RATIO[targetRatio], (url) => {
+      setAlbumImages((prev) => {
+        if (prev.length === 0) return [{ url, aspectRatio: targetRatio }];
+        return prev.map((img, i) =>
+          i === targetIndex ? { url, aspectRatio: targetRatio } : img,
+        );
+      });
+    });
+  };
+
+  const makeCoverPhoto = (idx: number) => {
+    if (idx <= 0 || idx >= albumImages.length) return;
+    setAlbumImages((prev) => {
+      const picked = prev[idx];
+      if (!picked) return prev;
+      return [picked, ...prev.slice(0, idx), ...prev.slice(idx + 1)];
+    });
+    setSelectedPhotoIdx(0);
+    setLastPickedFile(null);
+  };
+
+  const movePhoto = (idx: number, delta: -1 | 1) => {
+    const target = idx + delta;
+    if (target < 0 || target >= albumImages.length) return;
+    setAlbumImages((prev) => {
+      const next = [...prev];
+      const current = next[idx];
+      const swapWith = next[target];
+      if (!current || !swapWith) return prev;
+      next[idx] = swapWith;
+      next[target] = current;
+      return next;
+    });
+    setSelectedPhotoIdx(target);
+    setLastPickedFile(null);
+  };
+
+  const removePhotoAt = (idx: number) => {
+    setAlbumImages((prev) => prev.filter((_, i) => i !== idx));
+    setSelectedPhotoIdx((prevIdx) => {
+      const nextLen = albumImages.length - 1;
+      if (nextLen <= 0) return 0;
+      if (prevIdx > idx) return prevIdx - 1;
+      return Math.min(prevIdx, nextLen - 1);
+    });
+    setLastPickedFile(null);
+  };
+
+  const updateSelectedRatio = (ratio: GalleryAspectRatio) => {
+    if (!activeImage) return;
+    setAlbumImages((prev) =>
+      prev.map((img, i) => (i === safeSelectedIdx ? { ...img, aspectRatio: ratio } : img)),
+    );
   };
 
   const submitForm = async (keepOpenForAnother: boolean) => {
-    if (!imageUrl.trim()) {
-      await showErrorAlert("Foto Belum Diunggah", "Unggah foto atau masukkan tautan gambar terlebih dahulu.");
+    if (albumImages.length === 0) {
+      await showErrorAlert("Foto Belum Diunggah", "Unggah minimal 1 foto terlebih dahulu.");
       return;
     }
+
+    const cover = albumImages[0];
+    if (!cover) return;
 
     const payload = {
       title: title.trim(),
@@ -263,8 +386,9 @@ export default function GalleryEditor({
       caption: caption.trim() || null,
       location: location.trim() || null,
       takenAt: takenAt.trim() || null,
-      imageUrl: imageUrl.trim(),
-      aspectRatio,
+      imageUrl: cover.url,
+      aspectRatio: cover.aspectRatio,
+      images: albumImages,
       isFeatured,
       isPublished,
       sortOrder: Number(sortOrder) || 0,
@@ -319,9 +443,10 @@ export default function GalleryEditor({
   const handleTogglePublished = async (item: GalleryPhotoRow) => {
     setBusy(true);
     try {
-      const ratio: GalleryAspectRatio = isGalleryAspectRatio(item.aspectRatio)
-        ? item.aspectRatio
-        : "4:3";
+      const itemImages = resolveGalleryImages(item);
+      const cover = itemImages[0];
+      const coverRatio: GalleryAspectRatio =
+        cover?.aspectRatio ?? (isGalleryAspectRatio(item.aspectRatio) ? item.aspectRatio : "4:3");
       const res = await fetch(`/api/admin/gallery/${item.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -331,8 +456,9 @@ export default function GalleryEditor({
           caption: item.caption,
           location: item.location,
           takenAt: item.takenAt,
-          imageUrl: item.imageUrl,
-          aspectRatio: ratio,
+          imageUrl: cover?.url ?? item.imageUrl,
+          aspectRatio: coverRatio,
+          images: itemImages,
           isFeatured: item.isFeatured,
           isPublished: !item.isPublished,
           sortOrder: item.sortOrder,
@@ -414,10 +540,7 @@ export default function GalleryEditor({
                     <button
                       key={ratio}
                       type="button"
-                      onClick={() => {
-                        setFrameMode(ratio);
-                        setAspectRatio(ratio);
-                      }}
+                      onClick={() => setFrameMode(ratio)}
                       className={`min-h-10 rounded-xl border px-3 py-2 text-xs font-semibold text-left transition cursor-pointer ${
                         frameMode === ratio
                           ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-500"
@@ -429,37 +552,143 @@ export default function GalleryEditor({
                   ))}
                 </div>
                 <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                  Mode &ldquo;Rasio Asli&rdquo; otomatis mengompres foto HP tanpa memotong gambar. Pilih rasio spesifik untuk membuka cropper.
+                  Mode &ldquo;Rasio Asli&rdquo; mendukung pilih banyak foto sekaligus (maks. {MAX_GALLERY_ALBUM_IMAGES} foto) tanpa memotong gambar. Pilih rasio spesifik untuk membuka cropper satu per satu.
                 </p>
               </div>
 
               {/* Live Preview Box */}
-              <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3">
+              <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 space-y-3">
                 <div
-                  className={`relative mx-auto w-full max-w-sm overflow-hidden rounded-xl bg-slate-200/70 dark:bg-slate-900 ${GALLERY_ASPECT_CLASSES[aspectRatio]}`}
+                  className={`relative mx-auto w-full max-w-sm overflow-hidden rounded-xl bg-slate-200/70 dark:bg-slate-900 ${GALLERY_ASPECT_CLASSES[previewRatio]}`}
                 >
-                  {imageUrl ? (
-                    <Image
-                      src={imageUrl}
-                      alt={title || "Pratinjau foto galeri"}
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
+                  {activeImage ? (
+                    <>
+                      <Image
+                        src={activeImage.url}
+                        alt={title || `Pratinjau foto ${safeSelectedIdx + 1}`}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                      <div className="pointer-events-none absolute top-2 left-2 flex items-center gap-1.5">
+                        <span className="rounded-full bg-slate-950/75 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm tabular-nums">
+                          {safeSelectedIdx + 1} / {albumImages.length}
+                        </span>
+                        {safeSelectedIdx === 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-600/95 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                            Sampul Utama
+                          </span>
+                        )}
+                      </div>
+                    </>
                   ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center text-slate-400">
                       <ImageIcon className="size-8" />
                       <span className="text-xs font-medium">
-                        Pratinjau foto ({GALLERY_ASPECT_LABELS[aspectRatio]})
+                        Pratinjau album foto ({GALLERY_ASPECT_LABELS[previewRatio]})
                       </span>
                     </div>
                   )}
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+                {/* Album Organizer Strip */}
+                {albumImages.length > 0 && (
+                  <div className="space-y-2 border-t border-slate-200/80 pt-3 dark:border-slate-800">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Images className="size-3.5 text-blue-600 dark:text-blue-400" />
+                        Album Foto ({albumImages.length} / {MAX_GALLERY_ALBUM_IMAGES})
+                      </span>
+                      <span className="font-normal text-slate-400">Foto #1 menjadi sampul</span>
+                    </div>
+
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {albumImages.map((img, idx) => {
+                        const selected = idx === safeSelectedIdx;
+                        return (
+                          <button
+                            key={`${img.url}-${idx}`}
+                            type="button"
+                            onClick={() => {
+                              setSelectedPhotoIdx(idx);
+                              setLastPickedFile(null);
+                            }}
+                            aria-label={`Pilih foto ke-${idx + 1}`}
+                            className={`relative size-14 shrink-0 overflow-hidden rounded-lg border-2 transition cursor-pointer ${
+                              selected
+                                ? "border-blue-600 ring-2 ring-blue-500/30"
+                                : "border-slate-200 opacity-80 hover:opacity-100 dark:border-slate-700"
+                            }`}
+                          >
+                            <Image
+                              src={img.url}
+                              alt={`Foto ${idx + 1}`}
+                              fill
+                              unoptimized
+                              sizes="56px"
+                              className="object-cover"
+                            />
+                            {idx === 0 && (
+                              <span className="absolute bottom-0.5 left-0.5 rounded bg-blue-600 px-1 text-[9px] font-bold text-white">
+                                Sampul
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {activeImage && !uploading && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {safeSelectedIdx > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => makeCoverPhoto(safeSelectedIdx)}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300 cursor-pointer"
+                          >
+                            <Star className="size-3" />
+                            Jadikan Sampul
+                          </button>
+                        )}
+                        {albumImages.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={safeSelectedIdx === 0}
+                              onClick={() => movePhoto(safeSelectedIdx, -1)}
+                              aria-label="Geser foto ke kiri"
+                              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+                            >
+                              <ArrowLeft className="size-3" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={safeSelectedIdx >= albumImages.length - 1}
+                              onClick={() => movePhoto(safeSelectedIdx, 1)}
+                              aria-label="Geser foto ke kanan"
+                              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+                            >
+                              <ArrowRight className="size-3" />
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removePhotoAt(safeSelectedIdx)}
+                          className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 cursor-pointer"
+                        >
+                          <Trash2 className="size-3" />
+                          <span>Hapus Foto Ini</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
                   <label
                     className={`inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                      uploading
+                      uploading || albumImages.length >= MAX_GALLERY_ALBUM_IMAGES
                         ? "cursor-not-allowed bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                         : "cursor-pointer bg-blue-600 text-white hover:bg-blue-700"
                     }`}
@@ -467,23 +696,39 @@ export default function GalleryEditor({
                     {uploading ? (
                       <>
                         <Loader2 className="size-4 animate-spin" />
-                        <span>{preparingImage ? "Mengompres..." : "Mengunggah..."}</span>
+                        <span>
+                          {uploadProgress
+                            ? `Mengunggah ${uploadProgress.done}/${uploadProgress.total}...`
+                            : preparingImage
+                              ? "Memeriksa & mengompres..."
+                              : "Mengunggah..."}
+                        </span>
                       </>
                     ) : (
                       <>
                         <Upload className="size-4" />
-                        <span>{imageUrl ? "Ganti Foto" : "Pilih / Upload Foto"}</span>
+                        <span>
+                          {albumImages.length >= MAX_GALLERY_ALBUM_IMAGES
+                            ? `Album Penuh (${MAX_GALLERY_ALBUM_IMAGES}/${MAX_GALLERY_ALBUM_IMAGES})`
+                            : albumImages.length > 0
+                              ? `Tambah Foto (${albumImages.length}/${MAX_GALLERY_ALBUM_IMAGES})`
+                              : frameMode === "auto"
+                                ? "Pilih / Upload Foto (Bisa Banyak)"
+                                : "Pilih & Potong Foto"}
+                        </span>
                       </>
                     )}
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
+                      multiple={frameMode === "auto"}
                       className="sr-only"
-                      disabled={uploading}
+                      disabled={uploading || albumImages.length >= MAX_GALLERY_ALBUM_IMAGES}
                       onChange={(e) => {
-                        const file = e.target.files?.[0];
+                        if (e.target.files && e.target.files.length > 0) {
+                          void handleFilesPicked(e.target.files);
+                        }
                         e.target.value = "";
-                        if (file) void handleFilePicked(file);
                       }}
                     />
                   </label>
@@ -498,29 +743,20 @@ export default function GalleryEditor({
                       <span>Potong Ulang</span>
                     </button>
                   )}
-
-                  {imageUrl && !uploading && (
-                    <button
-                      type="button"
-                      onClick={() => setImageUrl("")}
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 cursor-pointer"
-                    >
-                      <Trash2 className="size-3.5" />
-                      <span>Hapus</span>
-                    </button>
-                  )}
                 </div>
               </div>
 
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3 space-y-1.5">
-                {imageUrl ? (
+                {activeImage ? (
                   <>
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                       <ShieldCheck className="size-4 shrink-0" />
-                      <span>Terverifikasi • Format .webp terkompresi tajam</span>
+                      <span>
+                        Terverifikasi • {albumImages.length} foto .webp terkompresi tajam
+                      </span>
                     </div>
                     <p className="break-all font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                      {imageUrl}
+                      {activeImage.url}
                     </p>
                   </>
                 ) : (
@@ -605,17 +841,17 @@ export default function GalleryEditor({
               </label>
 
               <label className={`${labelClass} sm:col-span-2`}>
-                Cerita / Caption (opsional)
+                Cerita / Deskripsi Kegiatan (opsional)
                 <textarea
-                  rows={4}
-                  maxLength={1200}
-                  placeholder="Ceritakan konteks singkat momen atau kegiatan pada foto ini..."
+                  rows={5}
+                  maxLength={2500}
+                  placeholder="Ceritakan konteks kegiatan, peran Anda, atau dokumentasi momen di album ini..."
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   className={inputClass}
                 />
                 <span className="mt-1 block text-right text-[11px] font-normal text-slate-400 tabular-nums">
-                  {caption.length} / 1200
+                  {caption.length} / 2500
                 </span>
               </label>
 
@@ -635,11 +871,12 @@ export default function GalleryEditor({
               </label>
 
               <label className={labelClass}>
-                Rasio Bingkai Feed / Lightbox
+                Rasio Bingkai Foto Aktif
                 <select
-                  value={aspectRatio}
-                  onChange={(e) => setAspectRatio(e.target.value as GalleryAspectRatio)}
-                  className={inputClass}
+                  disabled={!activeImage}
+                  value={previewRatio}
+                  onChange={(e) => updateSelectedRatio(e.target.value as GalleryAspectRatio)}
+                  className={`${inputClass} disabled:opacity-50`}
                 >
                   {galleryAspectRatios.map((ratio) => (
                     <option key={ratio} value={ratio}>
@@ -765,42 +1002,53 @@ export default function GalleryEditor({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {filteredItems.map((item) => (
-            <article
-              key={item.id}
-              className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-            >
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-950">
-                <Image
-                  src={item.imageUrl}
-                  alt={item.title}
-                  fill
-                  unoptimized
-                  sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                  className="object-cover"
-                />
-                <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-                  {item.isFeatured && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/95 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
-                      <Star className="size-3 fill-current" />
-                      Unggulan
+          {filteredItems.map((item) => {
+            const itemImages = resolveGalleryImages(item);
+            const cover = itemImages[0];
+            const coverUrl = cover?.url ?? item.imageUrl;
+            const coverRatio = cover?.aspectRatio ?? item.aspectRatio;
+            return (
+              <article
+                key={item.id}
+                className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-950">
+                  <Image
+                    src={coverUrl}
+                    alt={item.title}
+                    fill
+                    unoptimized
+                    sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                    className="object-cover"
+                  />
+                  <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+                    {item.isFeatured && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/95 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                        <Star className="size-3 fill-current" />
+                        Unggulan
+                      </span>
+                    )}
+                    {!item.isPublished && (
+                      <span className="rounded-full bg-slate-900/85 px-2.5 py-0.5 text-[10px] font-bold text-slate-100">
+                        Draft
+                      </span>
+                    )}
+                  </div>
+                  <div className="pointer-events-none absolute top-2.5 right-2.5 flex items-center gap-1">
+                    {itemImages.length > 1 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-600/90 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+                        <Images className="size-3" />
+                        {itemImages.length} Foto
+                      </span>
+                    )}
+                    <span className="rounded-full bg-slate-950/75 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                      {coverRatio}
                     </span>
-                  )}
-                  {!item.isPublished && (
-                    <span className="rounded-full bg-slate-900/85 px-2.5 py-0.5 text-[10px] font-bold text-slate-100">
-                      Draft
+                    <span className="rounded-full bg-slate-950/75 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-200 backdrop-blur-sm">
+                      #{item.sortOrder}
                     </span>
-                  )}
+                  </div>
                 </div>
-                <div className="pointer-events-none absolute top-2.5 right-2.5 flex items-center gap-1">
-                  <span className="rounded-full bg-slate-950/75 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-                    {item.aspectRatio}
-                  </span>
-                  <span className="rounded-full bg-slate-950/75 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-200 backdrop-blur-sm">
-                    #{item.sortOrder}
-                  </span>
-                </div>
-              </div>
 
               <div className="flex flex-1 flex-col gap-2 p-4">
                 <div>
@@ -875,7 +1123,8 @@ export default function GalleryEditor({
                 )}
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>
